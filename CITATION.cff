@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+message: "Chi usa il metodo, gli schemi o il codice deve citare l'autore. / If you use the method, layouts or code, you must credit the author."
+title: "Una geometria variabile per la rappresentazione intuitiva, leggibile e fedele dei file di log di sistemi complessi: droni, navi, sottomarini, navette spaziali"
+type: software
+authors:
+  - family-names: Berretti
+    given-names: Rodolfo
+    orcid: "https://orcid.org/0009-0008-3313-1951"
+license: MIT
+version: "1.0"
+abstract: "Una geometria variabile per la rappresentazione intuitiva, leggibile e fedele dei file di log di sistemi complessi. A variable geometry for an intuitive, readable and faithful representation of the log files of complex systems."
+repository-code: "https://github.com/rodolfoberretti-hub/log-grafici-cerchi"
+url: "https://rodolfoberretti-hub.github.io/log-grafici-cerchi/"
+date-released: "2026-12-07"
+keywords:
+  - R.C.A.P.
+  - graphic log file
+  - complex systems
+  - drones
+  - ships
+  - submarines
+  - spacecraft
+  - Mars mission
+  - monitoring
+preferred-citation:
+  type: article
+  title: "File di log grafici multipli per più sistemi complessi indipendenti a gestione autonoma"
+  authors:
+    - family-names: Berretti
+      given-names: Rodolfo
+      orcid: "https://orcid.org/0009-0008-3313-1951"
+  year: 2026
+  publisher:
+    name: Zenodo
+  doi: "10.5281/zenodo.24476255"
+references:
+  - type: article
+    title: "Multiple graphical log files for several independent, autonomously managed complex systems"
+    authors:
+      - family-names: Berretti
+        given-names: Rodolfo
+        orcid: "https://orcid.org/0009-0008-3313-1951"
+    year: 2026
+    publisher:
+      name: Zenodo
+    doi: "10.5281/zenodo.24477890"

@@ -1,0 +1,618 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Variable geometry for log files · Mars</title>
+<meta name="description" content="Demonstration software of Rodolfo Berretti's method: circle cells divided into three zones (within B1, up to B2, beyond B2), sound alerts and a compact log file to transmit to the base.">
+<meta name="author" content="Rodolfo Berretti, ORCID 0009-0008-3313-1951">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+<style>
+/* Demonstration software: figure (summary band and grid of the open page), table of values, conventional bars */
+:root{--bg:#F1F4F5;--panel:#fff;--ink:#18232C;--muted:#5D6B75;--line:#C9D1D6;--hatch:#E8ECEE;--ok:#3B6D11;--warn:#F28500;--bad:#D9403E;
+--f:"IBM Plex Sans",system-ui,sans-serif;--m:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:15px;line-height:1.5}
+main{max-width:1060px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:0 0 4px;font-weight:600;line-height:1.25}h2{font-size:17px;margin:0 0 8px;font-weight:600}
+.sub{color:var(--muted);margin:0 0 12px;font-size:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 14px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+button,select{font:inherit;font-size:14px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;min-height:36px}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+input[type=range]{flex:1;min-width:160px}
+.readout{font-family:var(--m);font-size:13px;color:var(--muted)}
+.state{font-weight:600;margin:6px 0 0}
+#logmsg{font-size:13px;color:var(--muted);margin:4px 0 0}
+svg{width:100%;height:auto;display:block}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td.n{font-family:var(--m);text-align:right;white-space:nowrap}
+tr.area td{font-weight:600;background:#F6F8F9}
+.tw{overflow-x:auto}
+.lv-a{color:#B35F00;font-weight:600}.lv-r{color:#A0102A;font-weight:600}.lv-g{color:#4A555E;font-weight:600;font-style:italic}
+ul{margin:4px 0;padding-left:20px}li{margin:2px 0}
+.glg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin-top:8px}
+.glg i{display:inline-block;width:16px;height:12px;vertical-align:middle;margin-right:5px;border:1px solid #9AA6AE}
+.bgrp h3{font-size:13px;margin:10px 0 4px;font-weight:600}
+.brow{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(90px,1.2fr) 92px 74px 92px;align-items:center;gap:8px;font-size:12.5px;line-height:1.25;padding:3px 0;border-bottom:1px solid var(--line)}
+.brow.hd{color:var(--muted);font-size:11.5px;font-weight:600}
+.brow .bn{color:var(--muted);font-family:var(--m)}
+.btrack{position:relative;height:12px;background:var(--hatch);border-radius:2px}
+.bfill{position:absolute;top:0;bottom:0;left:0;border-radius:2px}
+.btick{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px}
+.bval{text-align:right;font-family:var(--m);white-space:nowrap}
+@media (max-width:640px){.brow{grid-template-columns:30px minmax(0,1fr) 80px 70px;}.brow .c5,.brow .c6{display:none}}
+</style></head><body><main>
+<h1>A variable geometry for an intuitive, readable and faithful representation of the log files of complex systems: drones, ships, submarines, spacecraft</h1>
+<p style="margin:0 0 8px;font-size:16px;font-weight:600;color:#1F2A33">Circle grid and compact log file, for any complex craft: drones, ships, submarines, spacecraft and planetary robots, with a suitable mathematical design for each craft.</p>
+<p style="margin:0 0 6px;font-weight:600">Application example, mission to Mars: circle cells (within B1, up to B2, beyond B2), sound alerts, autonomous decisions and log file to transmit</p>
+<p class="sub">Rodolfo Berretti · ORCID 0009-0008-3313-1951 · Demonstration software. A descent module and three robots, 144 parameters on 4 pages of 6 areas × 6 parameters. The one-way signal delay between Mars and Earth ranges from about 3 to more than 20 minutes: the robots decide by themselves, the ground base verifies. At each contact the first message is the coded frame, a few hundred bytes long; on the ground it is decoded and the grid is redrawn. <b>Names, values and scenario are invented and declared</b>, only to test the method. As on the ground, the simulation starts at T+0 and the frames arrive one at a time: press "Play".</p>
+<div class="panel">
+ <div class="ctrl" style="padding-bottom:10px;border-bottom:1px solid var(--line)">
+  <b style="font-size:15px">Scenario:</b>
+  <button type="button" data-scen="A" class="primary" aria-pressed="true" style="white-space:normal;text-align:left">A · wheels of Robot 2 and link of the module</button>
+  <button type="button" data-scen="B" aria-pressed="false" style="white-space:normal;text-align:left">B · dust storm, energy of the module (class 4)</button>
+ </div>
+ <div class="ctrl">
+  <button id="play" class="primary" type="button">Play</button>
+  <input id="frame" type="range" min="0" value="0" aria-label="Frame">
+  <label style="font-size:14px"><input id="auto" type="checkbox" checked> Open automatically the page with a parameter beyond B2</label>
+  <label style="font-size:14px">Cells <select id="cellmode" aria-label="Shape of the cells"><option value="cn" selected>circles with names</option><option value="cs">circles</option><option value="s">strips</option></select></label>
+  <button id="ack" type="button" disabled>Acknowledge</button>
+  <label style="font-size:14px" title="3 high tones: a parameter crosses B2. Long low tone: loss of signal."><input id="snd" type="checkbox" checked> Sound</label>
+  <span style="font-size:13px;color:var(--muted)">Listen:</span>
+  <button type="button" data-snd="b2" title="A parameter crosses B2">3 tones · B2 crossing</button>
+  <button type="button" data-snd="loss" title="Loss of signal">long tone · loss of signal</button>
+ </div>
+ <div id="queue" style="display:none"></div>
+ <div id="loss" style="display:none"></div>
+ <div class="ctrl">
+  <button id="save" type="button">Save frame</button>
+  <button id="savelog" type="button" class="primary">Store the log file to transmit</button>
+  <button id="rxlog" type="button">Base: open the received log</button><input id="rxfile" type="file" accept=".rcap,.gz,application/gzip,application/octet-stream" hidden>
+  <button id="savearch" type="button">Full on-board archive (HTML)</button>
+  <label style="font-size:14px"><input id="losschk" type="checkbox"> Loss of signal at T+50 h, with no recovery</label>
+  <select id="scen" aria-label="Scenario" hidden><option value="A">Scenario A: wheels of Robot 2 and link of the module</option><option value="B">Scenario B: dust storm, energy of the module (class 4)</option></select>
+  <span class="readout" id="readout"></span>
+ </div>
+ <p id="logmsg"></p>
+ <div id="rxview" hidden style="border:2px solid var(--ink);border-radius:10px;padding:12px;margin:0 0 12px;background:#fff">
+  <div class="ctrl" style="margin-bottom:6px"><b style="font-size:16px">Log received at the base</b><span id="rxstat" style="font-size:14px"></span></div>
+  <div class="ctrl"><button id="rxprev" type="button" aria-label="Previous frame">◀</button><input id="rxsl" type="range" min="0" value="0" style="flex:1;min-width:160px" aria-label="Frame of the received log"><button id="rxnext" type="button" aria-label="Next frame">▶</button><button id="rxhot" type="button">Next beyond B2</button><button id="rxsave" type="button">Save the rebuilt log (HTML)</button><button id="rxclose" type="button">Close</button></div>
+  <div id="rxbody"></div>
+ </div>
+ <p class="state" id="state"></p>
+ <div id="dec" style="font-size:14px;margin:4px 0 8px"></div>
+ <svg id="fig" viewBox="0 0 1000 1000" role="img" aria-label="Summary band of the mission and grid of the open page, redrawn from the received frame"></svg>
+ <div class="glg"><span><i style="background:#D4EDBC"></i>within B0</span><span><i style="background:#5BAA3C"></i>up to B1</span><span><i style="background:#FFB45A"></i>up to B2</span><span><i style="background:#A0102A"></i>beyond B2</span><span><i style="background:repeating-linear-gradient(45deg,#B8C0C6 0 6px,#E3E7EA 6px 9px)"></i>uncertain measurement or invalid instrument (doubt)</span><span>Circles: inner disc = within B1 (green), first ring = up to B2 (orange), outer ring = beyond B2 (red); the colour fills the zones up to the one reached. Black dot (white in the red circle) = value: left of the centre decreasing, right increasing.</span></div>
+</div>
+<div class="panel"><h2 id="ctitle">No-return combinations</h2><p class="sub" style="margin:0 0 6px">Design table, identical on board and on the ground: for each serious consequence the minimum number of vital parameters and the required state. Looking at it one knows whether the no return is real (complete combination) or not confirmed (only the main parameter beyond B2: probably the sensor). The ground base is not in the lander, but would like to be: the combinations are conceived and verified at design time by putting oneself in the place of whoever is on board and wants to save himself and get home, so that the base knows what he would know.</p><div class="tw"><table id="ctab"></table></div></div>
+<div class="panel"><h2 id="ttitle">Table of values</h2><p class="sub" style="margin:0 0 6px">On-board values of the open page, with the grid coordinates: figure, table and time travel together and form the log file.</p><div class="tw"><table id="tab"></table></div></div>
+<div class="panel"><h2>The same page as bars</h2><p class="sub" style="margin:0 0 6px">For comparison: the same parameters of the same frame, as conventional bars, each on its own scale (green mark = reference, orange = B1, red = B2), with the same columns of time and value at no return as the grid. Here the problem has to be searched for by reading bar after bar.</p><div id="bars"></div></div>
+<div class="panel"><h2>The transmitted frame</h2><div class="tw"><table id="pkt"></table></div><p class="sub" style="margin-top:8px;word-break:break-all" id="hex"></p><p class="sub" id="chk"></p></div>
+<div class="panel"><h2>Measurements on a 14.1-inch screen in portrait (21.5 × 28.6 cm), eyes at 50 cm</h2><div class="tw"><table id="meas"></table></div><p class="sub" style="margin-top:8px">Ergonomic standards usually require at least 16′ for lettering, preferably 20′.</p></div>
+<div class="panel"><h2>Rules of this demonstration</h2><ul>
+<li><b>Same mathematics on board and on the ground.</b> References, thresholds (B0 = half of B1, B1, B2), coherence groups and safety rules are decided at design time and loaded on the robots. The calculation is deterministic, alongside the artificial intelligence that drives the robots: the same measurement always gives the same figure. <b>Knowledge of the sensors:</b> this mathematics must be designed starting from the known behaviour of each sensor, that is, whether its noise is frequent, rare or appears only in certain situations (at submersion, with dust, in the cold, during a manoeuvre). On this depend B0, the minimum time a parameter must move before it is considered to be moving, the coherence groups and the alternative confirming instrument. A noisy sensor treated as reliable generates false doubts; a reliable sensor treated as noisy hides a real failure.</li>
+<li><b>Circle cells.</b> As an alternative to strips, each cell has three concentric zones: the inner disc corresponds to B1, the first ring to B2, the outer ring to beyond B2. When the parameter crosses a limit, the colour of its level fills all the zones up to the one reached: green disc (light green if within B0), orange disc and first ring, red the whole circle. Colour and sound arrive together: the circle turns all red at the instant the 3 tones sound. The black dot (white when the circle is all red) shows the value: its distance from the centre follows the deviation (B1 on the edge of the disc, B2 on the edge of the first ring), and it sits left if the value is decreasing, right if increasing; a small thin cross marks the centre of the circle, so it cannot be mistaken for the dot. The circle is in the centre of the cell; below it, across the full width, are the time to no return and the value at no return, so the text stays above the 16′ required by ergonomic standards (18′ and 17′ on the 14.1-inch screen). <b>Names in the cells.</b> On each dedicated page the parameter name sits above its cell, horizontally (16′; on two lines if long), and the coordinate (A1, D2…) sits in the corner of the cell; the functional areas are written vertically, in bold, on the left of each row (18 px, about 19′), with the letter on top and a bar in the colour of the worst parameter of the area. The list of names above the grid is no longer needed, and the page shrinks from 27.8 to 23.1 cm out of 28.6. The "Cells" selector switches back to circles without names and to strips, only for comparison.</li>
+<li><b>Grid.</b> One row per functional area, one column per parameter; battleship coordinates (letter of the area, number of the parameter; B is skipped, because B0, B1 and B2 are the thresholds, and so is I, which is confused with 1). In the strip version, which the "Cells" selector keeps for comparison, each cell has six strips around the central line R: left the value decreases, right it increases, up to B0, B1 and B2. Colours: light green within B0, grass green up to B1, light orange up to B2, carmine red beyond B2; a white double arrow when the deviation is at least twice B2. In the cell: time to no return (≈, it is an estimate) and value at no return.</li>
+<li><b>Grey state, doubt.</b> Every parameter that can trigger a scenario belongs to a group of physically linked parameters, each with its expected direction. If a parameter goes beyond B1 but no other member of its group moves beyond B0 in the expected direction, the measurement is uncertain: the cell turns grey with hatching, showing "doubt" and the coherence (for example 1 of 3), and the parameter cannot trigger decisions. <b>The sensor under observation must be checked:</b> the robot starts the verification by itself, comparing it with the alternative confirming instrument provided at design time (a critical sensor is redundant by obligation: the comparison with the redundant sensor is immediate and the doubt is resolved without leaving an uncovered interval; here it closes at the next frame, after 1 h. A longer verification concerns only non-critical instruments, which cannot trigger safety decisions. Whoever designs knows the dangers of the domain in advance and takes precautions beforehand: for every critical sensor or component they provide redundancy and the bypass, which allows the invalid sensor to be excluded without interrupting operation. The confirming instrument is chosen from the sensor's data sheet). If the alternative instrument stays within B1 of the reference, the sensor is invalid and is excluded (grey cell "invalid"); if it confirms the deviation, the anomaly is real and the parameter returns to its colour. Start and outcome of the verification are autonomous decisions recorded in the frame, with time and coherence. The same grey applies to an instrument declared invalid by self-diagnosis. When instead the whole group moves (for example coherence 3 of 3) the failure is real.</li>
+<li><b>Summary band and pages.</b> The first key, "Changes", opens the table of the parameters beyond B1, of the doubts and of the decisions, with the number of changes in the last 6 hours and a border that blinks until the table has been seen; then one box for the module and for each robot, with the colour of the worst parameter, its coordinate and the shortest time to no return. The page that has a parameter beyond B2 opens by itself.</li>
+<li><b>Simultaneous emergencies.</b> When several systems go beyond B2 a short time apart, the page of the first emergency to arrive opens and stays fixed, so that a second alarm does not take the screen away while the operator is reading; the "Acknowledge" key lights up. A more severe emergency instead takes the screen at once and the open one goes back to the queue: the loss of the lander does not wait behind that of a robot. The other emergencies are queued, ordered by priority: the most urgent one is the next to open. In the band the queued box has a dashed white border, a blinking outer border and the label "queued"; right below the controls a red line says which emergency is open and which are waiting, and the key turns red with the number queued. "Acknowledge", or a tap on the queued box, moves to the next emergency. Priority order: 1) severity of the consequence, decided at design time for each area, reasoning like someone who above all wants to save himself and get home: 4) loss of the lander, that is, no way home (energy, thermal, attitude and structure, computing of the module); 3) loss of the link with Earth (communications of the module); 2) loss of a robot; 1) loss of scientific data (instruments). The highest class among the parameters beyond B2 counts, and the queue line writes it next to each system; 2) time to no return and how much is left to reach it: whoever is already beyond B2 before whoever is approaching it, and among these whoever has less time; 3) how far the worst parameter is beyond B2; 4) coherence, that is, how many parameters of the same area are beyond B1; 5) rate of worsening compared with the previous frame.</li>
+<li><b>Non-return combinations and loss of signal.</b> Anything can happen to a lander or a robot, including a sudden interruption of the signal with no recovery. This is why the vital parameters, in the minimum number needed, and their expected combinations are written at design time in the table of non-return combinations, identical on board and on the ground: from it one knows whether the no return is true (complete combination) or not confirmed (the companions do not confirm: probably a sensor). The emergency line writes the verdict next to each system, and a confirmed combination takes precedence over an unconfirmed one of the same class. With "Loss of signal at T+50 h" the base sees only the last frame received and writes in its register, as a ground event separate from the on-board events, the last frame received (T+50 h) and the time at which it noticed the interruption (T+51 h, first missing frame); "Save frame" saves the last frame received with this line, never a frame the base did not get. The log file to transmit, instead, is written by the lander: it cannot contain the loss of signal, and with no recovery it does not arrive. The table also tells which combinations were already complete and which were approaching, with the estimated time; on board the module and the robots carry on by themselves and the log file records everything. In the scenario the signal is lost after the combination "Link of the module" became true at T+43 h.</li>
+<li><b>Scenario B, dust storm.</b> Dust covers the module's solar arrays (A6 rises) and the atmospheric opacity rises (F4): the array power (A4) falls and the module battery charge (A3) drops. At T+36 h A3 goes beyond B2 with A4 beyond B1: the combination "Energy of the module" is complete, real no return of class 4, no way home, and the module takes the screen. When Robot 2 stops at T+42 h (class 2), it is queued. The same dust makes the camera visibility of Robot 1 fall, but now the atmospheric opacity confirms it: the fall is real, it is not a faulty sensor, and Robot 1, almost blind, is queued too. With the loss of signal at T+50 h the base sees the last frame and already knows that the lander could not get home.</li>
+<li><b>Sound alerts.</b> Only two sounds, distinct to the ear, because they mark serious failures: 3 high tones when a parameter crosses B2, a long low tone of 5 s when the signal is lost. Crossing B1 stays a colour only. The "Listen" keys play the two sounds. Sound and colour arrive together: while the 3 tones play, the next frame waits for them to end (0.8 s), so each sound starts at the instant its colour appears; the sound playing stops with "Acknowledge", "Pause", by unticking "Sound" or by pressing a "Listen" key again. <b>Scenario A:</b> 3 tones at T+42 h (Robot 2, D1 wheel motor current), T+43 h (module, D1 relay margin), T+44 h (module, D2 packets lost); with the loss of signal, long tone at the first missing frame, after T+50 h. <b>Scenario B:</b> 3 tones at T+36 h (module, A3 battery charge: real no return of class 4), T+41 h (module, A4 solar array power), T+42 h (Robot 2, D1), T+44 h (module, A6 dust on arrays), T+50 h (Robot 1, E6 camera visibility); then, with the loss of signal, long tone after T+50 h; without it, 3 tones also at T+55 h (module, F4 dust opacity).</li>
+<li><b>Coded frame.</b> For each parameter 9 bits: level (2 bits: within B1, beyond B1, beyond B2, doubt), direction (1 bit) and normalised deviation (6 bits, step 1/15 of a unit on the B0, B1, B2 scale). Then the robots in safe mode, the time to no return of the parameters beyond B1 only (in minutes) and the autonomous decisions with time and coherence (6 bytes each). Names, units, thresholds, groups and values at no return are not transmitted: they are in the design table, identical on board and on the ground. The figure shown here is redrawn from the decoded frame, not from the on-board data. In the log file to transmit, the exact values of the 144 parameters are added to each frame, for the table.</li>
+<li><b>Autonomous decision.</b> A robot that has a Mobility parameter beyond B2, with the failure confirmed by the coherence of the group, stops and goes into safe mode; from then on its values remain those at the stop. The button next to the decision brings back its frame, so the base can verify that the decision matches the situation.</li>
+<li><b>Store the log file to transmit.</b> What travels is the coded frames (9 bits per parameter) with the exact values of the 144 parameters (64 bits each, identical bit for bit to the on-board ones), each with its own SHA-256 fingerprint covering code and values, plus the fingerprint of the whole file, compressed: 61 frames fit in about 7–8 kB instead of the roughly 15 MB of the file with the drawings. The drawings do not travel, because the base has the same rules as on board and redraws them from the codes.</li>
+<li><b>Base: open the received log.</b> Choose the file that arrived (to try it, the one saved with "Store the log file to transmit"). The page first checks the structure of the file (header, number of frames, lengths, 144 values per frame, times in order, no bytes missing or extra) and rejects a malformed file without interpreting it, even one crafted to fill the memory (limits: 16 MB compressed, 64 MB decompressed, 20,000 frames; decompression stops as soon as it goes over); then it checks the fingerprints, of the file and of each frame. A frame whose fingerprint does not match is blocked: "FRAME NOT VERIFIED" is shown in its place, and its figure, states, decisions and values are neither shown nor used for the following frames. The page shows the log here, on screen, frame by frame, with the arrows, the slider and the "Next beyond B2" key. In the review too, moving forward with ▶ or with "Next beyond B2", the 3 tones sound on the frame where a parameter crosses B2 (if "Sound" is on); with ◀ and with the slider they do not, to avoid a burst of tones while scrolling. For each frame it redraws the summary band, the highlighted page at full width (on a 24-inch Full HD monitor at 60 cm, in this view, the time and value at no return reach 18′ and 17′ and the names 17′; in the saved file 20′, 19′ and 18′), the four grids as a summary, the parameters out of range and the full table of values, identical digit for digit to the on-board one. The "Save the rebuilt log" key saves it, if needed, as an HTML file that opens in any browser. The rebuilt figures are identical to the on-board ones.</li>
+<li><b>Fingerprints and signature.</b> SHA-256 fingerprints show that the file matches the fingerprints it contains, not who produced it: whoever alters a frame could also recompute its fingerprints. In a real application the lander signs the file with a private key (for example Ed25519) and the base checks the signature with the public key loaded at design time. This demo does not sign, because in a public page the private key would be visible to everyone and the signature would prove nothing.</li>
+<li><b>Full on-board archive.</b> The HTML file with all the drawings, the table of on-board values and the data in JSON stays on board and is not transmitted: the exact values already travel in the compact file and the drawings are redone at the base.</li>
+<li><b>Invented scenario.</b> Robot 2: failure of wheel 3 (motor current and motor temperature rise, speed falls); it stops when the current goes beyond B2. Robot 1: from T+14 h the camera visibility falls by itself, while the dust on the optics and the atmospheric opacity measured by the module do not change: it is a doubt about the sensor (coherence 1 of 3). The robot starts the verification and at the next frame the second navigation camera reads 96 % against a reference of 95 %: the camera is declared invalid and excluded through the bypass, and the robot continues with the second one. Robot 3: uses more energy to heat its battery. Module: loses margin on the relay link while lost packets rise (coherence 2 of 2); it goes beyond B2 at T+43 h, one hour after Robot 2 stops: two close emergencies: the module, more severe, takes the screen and Robot 2 is queued.</li>
+</ul></div>
+<footer class="sub" style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px">
+<p>Author of the method: <b>Rodolfo Berretti</b> · ORCID <a href="https://orcid.org/0009-0008-3313-1951">0009-0008-3313-1951</a>. The ideas and the method are the author's; graphic design, code and calculations were developed with the assistance of Claude (Anthropic) and verified.</p>
+<p>Licence: method, layouts and documentation <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, crediting the author is required; code <a href="https://opensource.org/license/mit">MIT</a>, keeping the copyright notice is required. Reference publication: DOI <a href="https://doi.org/10.5281/zenodo.24477890">10.5281/zenodo.24477890</a> (English), <a href="https://doi.org/10.5281/zenodo.24476255">10.5281/zenodo.24476255</a> (Italian).</p>
+</footer>
+</main>
+<script>
+{
+// MISSION TO MARS — invented and declared scenario: descent module + 3 robots, 6 areas × 6 parameters per page.
+// Each parameter: [name, unit, reference, B1, B2, decimals]. B0 = B1/2. Symmetric thresholds on the deviation from the reference.
+const PAGES=[
+ {name:'Descent module',short:'Module',areas:[
+  ['Energy',[['Bus voltage','V',28,1,2.5,1],['Bus current','A',6,1,2.5,1],['Battery charge','%',90,10,25,0],['Solar array power','W',450,60,150,0],['Battery temp.','°C',15,6,12,1],['Dust on arrays','%',5,10,25,0]]],
+  ['Thermal',[['Avionics temp.','°C',20,8,15,1],['Receiver temp.','°C',18,8,15,1],['Heater 1','W',12,4,8,1],['Heater 2','W',12,4,8,1],['Structure temp.','°C',-10,10,20,0],['External temp.','°C',-60,20,40,0]]],
+  ['Communications',[['Relay margin','dB',6,2,4,1],['Packets lost','%',0.5,1,3,1],['Transmitted power','W',15,2,5,1],['Transmitter temp.','°C',25,10,18,0],['Queued data','MB',200,150,400,0],['Acknowledgement delay','s',30,30,90,0]]],
+  ['Attitude and structure',[['Tilt','°',3,2,5,1],['Leg settling','mm',0,3,8,1],['Vibration','mg',2,3,8,1],['Tank pressure','bar',20,2,5,1],['Tank temp.','°C',0,10,20,0],['Clock drift','ms',0,20,60,0]]],
+  ['Instruments',[['Seismometer noise','nm/s²',2,2,6,1],['Atmospheric pressure','Pa',700,50,120,0],['Wind','m/s',5,8,15,0],['Dust opacity','tau',0.5,0.4,1,2],['Camera temp.','°C',-20,10,20,0],['Sensor humidity','%',2,3,8,1]]],
+  ['Computing',[['CPU load','%',40,25,45,0],['Free memory','%',60,20,40,0],['Computer temp.','°C',25,10,20,0],['Reboots','n/sol',0,1,3,0],['Memory errors','n/h',0,5,15,0],['Watchdog time','s',1,2,5,1]]]]},
+ ...[1,2,3].map(k=>({name:`Robot ${k}`,short:`Robot ${k}`,areas:[
+  ['Energy',[['Bus voltage','V',28,1,2.5,1],['Battery charge','%',85,12,30,0],['Solar array power','W',300,50,120,0],['Load current','A',4,1,2.5,1],['Battery temp.','°C',10,6,12,1],['Energy per sol','Wh',1400,200,500,0]]],
+  ['Thermal',[['Avionics temp.','°C',20,8,15,1],['Battery heater','W',8,3,6,1],['Motor temp.','°C',-5,15,30,0],['Arm temp.','°C',-15,15,30,0],['Camera temp.','°C',-10,10,20,0],['External temp.','°C',-55,20,40,0]]],
+  ['Mobility',[['Wheel motor current','A',2.5,0.6,1.5,2],['Wheel 3 motor temp.','°C',0,15,30,0],['Speed','cm/s',4,1,2.5,1],['Slip','%',5,8,20,0],['Steering torque','N·m',10,4,10,1],['Tilt','°',8,5,12,1]]],
+  ['Navigation',[['Position error','m',0.5,1,3,1],['Heading error','°',0,2,5,1],['Obstacles detected','n',2,4,10,0],['Localisation age','min',10,20,60,0],['Odometry error','%',2,3,8,1],['Camera visibility','%',95,15,40,0]]],
+  ['Arm and instruments',[['Arm current','A',1.2,0.4,1,2],['Arm position error','mm',0,2,5,1],['Drill torque','N·m',4,2,5,1],['Spectrometer temp.','°C',-25,8,15,0],['Gripper force','N',20,6,15,0],['Dust on optics','%',3,8,20,0]]],
+  ['Communications and computing',[['Relay margin','dB',5,2,4,1],['Queued data','MB',120,100,250,0],['CPU load','%',45,25,45,0],['Free memory','%',55,20,40,0],['Computer temp.','°C',22,10,20,0],['Reboots','n/sol',0,1,3,0]]]]}))];
+const NP=PAGES.length,NA=6,NR=6,NT=NP*NA*NR,NF=61;
+const LET='ACDEFGHJKL';
+const id=(p,a,r)=>(p*NA+a)*NR+r;
+const PAR=i=>{const p=Math.floor(i/(NA*NR)),a=Math.floor(i%(NA*NR)/NR),r=i%NR,q=PAGES[p].areas[a][1][r];return {p,a,r,n:q[0],u:q[1],ref:q[2],b1:q[3],b2:q[4],d:q[5]}};
+// scenario: normalised deviations u(t) (u=1 at B0, 2 at B1, 3 at B2) and direction sg
+const BASE=Array.from({length:NT},(_,i)=>({u:((i*37)%13)/13*1.3,sg:(i*7)%3===0?-1:1}));
+const FAULT={
+ [id(2,2,0)]:{u0:.5,k:.060,sg:1},  // Robot 2, Mobility: wheel motor current rises
+ [id(2,2,1)]:{u0:.4,k:.050,sg:1},  // Robot 2: wheel 3 motor temperature rises
+ [id(2,2,2)]:{u0:.3,k:.045,sg:-1}, // Robot 2: speed falls
+ [id(0,2,0)]:{u0:.8,k:.052,sg:-1}, // Module, Communications: relay margin falls
+ [id(0,2,1)]:{u0:.6,k:.055,sg:1},  // Module: lost packets rise (same cause); the module goes beyond B2 one hour after Robot 2 stops
+ [id(3,1,1)]:{u0:1.2,k:.020,sg:1}, // Robot 3, Thermal: battery heater works harder
+ [id(3,0,4)]:{u0:.9,k:.022,sg:-1}, // Robot 3: battery temperature falls
+ [id(1,3,5)]:{u0:.5,k:.070,sg:-1,from:14}};// Robot 1: camera visibility falls by itself from T+14 h (suspect sensor)
+// SCENARIO B, dust storm: as A, but the module link stays stable and dust covers the module's solar arrays;
+// array power falls and the module battery charge drops beyond B2 (class 4: no way home).
+const FAULT_A0={...FAULT},FAULT_B={...FAULT_A0,
+ [id(0,0,2)]:{u0:.5,k:.070,sg:-1},  // Module: battery charge falls
+ [id(0,0,3)]:{u0:.6,k:.060,sg:-1},  // Module: solar array power falls
+ [id(0,0,5)]:{u0:.4,k:.060,sg:1},   // Module: dust on arrays rises
+ [id(0,4,3)]:{u0:.3,k:.050,sg:1}};  // Module: atmospheric dust opacity rises
+delete FAULT_B[id(0,2,0)];delete FAULT_B[id(0,2,1)];
+// COHERENCE GROUPS, decided at design time: physically linked parameters and expected direction of each in the scenario
+const GROUPS=[...[1,2,3].map(k=>({name:`Wheels of Robot ${k}`,m:[[id(k,2,0),1],[id(k,2,1),1],[id(k,2,2),-1]]})),
+ {name:'Optical visibility of Robot 1',m:[[id(1,3,5),-1],[id(1,4,5),1],[id(0,4,3),1]],alt:{[id(1,3,5)]:{name:'second navigation camera',u:'%',f:t=>96}}},
+ {name:'Battery of Robot 3',m:[[id(3,1,1),1],[id(3,0,4),-1]]},
+ {name:'Relay link of the module',m:[[id(0,2,0),-1],[id(0,2,1),1]]}];
+// TABLE OF NO-RETURN COMBINATIONS, decided at design time and identical on board and on the ground: for each serious consequence the minimum
+// number of vital parameters and the required state. main = main parameter (must be beyond B2 in the given direction);
+// need = required companions (beyond B1; inside square brackets the alternatives, one is enough); direction 1 rises, -1 falls, 0 any.
+const COMBOS=[
+ {name:'Energy of the module',cls:4,main:[id(0,0,2),-1],need:[[[id(0,0,3),-1]]]},
+ {name:'Thermal of the module',cls:4,main:[id(0,1,0),-1],need:[[[id(0,1,2),1],[id(0,1,3),1]]]},
+ {name:'Tanks of the module',cls:4,main:[id(0,3,3),-1],need:[[[id(0,3,4),0]]]},
+ {name:'Computing of the module',cls:4,main:[id(0,5,3),1],need:[[[id(0,5,4),1]]]},
+ {name:'Link of the module',cls:3,main:[id(0,2,0),-1],need:[[[id(0,2,1),1]]]},
+ ...[1,2,3].map(k=>({name:`Wheels of Robot ${k}`,cls:2,main:[id(k,2,0),1],need:[[[id(k,2,1),1]],[[id(k,2,2),-1]]]}))];
+// state of a combination in frame X: real (complete), not confirmed (main beyond B2 without its companions: probably the sensor),
+// doubt (main in grey), approaching (main beyond B1 in the expected direction), far
+function comboState(c,X){const ok=(P,d)=>d===0||P.sg===d,M=X.P[c.main[0]],hit=P=>P.L==='a'||P.L==='r';
+ const sat=c.need.filter(o=>o.some(([j,d])=>hit(X.P[j])&&ok(X.P[j],d))).length,m=1+c.need.length,T=X.T[c.main[0]];
+ if(M.L==='g')return {st:'dubbio',n:sat,m};
+ if(M.L==='r'&&ok(M,c.main[1]))return {st:sat===c.need.length?'vero':'non confermato',n:1+sat,m};
+ if(M.L==='a'&&ok(M,c.main[1]))return {st:'avvicinamento',n:1+sat,m,h:T&&T.kind==='t'?T.h:null};
+ return {st:'lontano',n:sat,m}}
+const GOF={};GROUPS.forEach((g,k)=>g.m.forEach(([i])=>GOF[i]=k));
+function rawU(i,t){const F=FAULT[i];return F?{u:Math.min(4,F.u0+F.k*Math.max(0,t-(F.from||0))),sg:F.sg}:{u:BASE[i].u,sg:BASE[i].sg}}
+const lev=u=>u>3?'r':(u>2?'a':'v');
+// coherence: how many parameters of the group (itself included) move beyond B0 in the expected direction
+function coherence(i,S){const g=GROUPS[GOF[i]];if(!g)return null;let n=0;for(const [j,e] of g.m){const s=S(j);if(s.u>1&&s.sg===e)n++}return {n,of:g.m.length,name:g.name}}
+function levelOf(i,S){const s=S(i),L=lev(s.u);if(L==='v')return 'v';const c=coherence(i,S);if(c&&c.n<=1)return 'g';return L}
+const SAFE={};// page -> {t, i, coherence}
+for(let t=0;t<NF;t++)for(let p=1;p<NP;p++){if(SAFE[p]!==undefined)continue;const S=j=>rawU(j,t);
+ for(let r=0;r<NR;r++){const i=id(p,2,r);if(rawU(i,t).u>3&&levelOf(i,S)==='r'){const c=coherence(i,S);SAFE[p]={t,i,c:c?c.n:0,of:c?c.of:0};break}}}
+function stU(i,t){const p=Math.floor(i/(NA*NR));if(SAFE[p]&&t>SAFE[p].t)return rawU(i,SAFE[p].t);return rawU(i,t)}
+// VERIFICATION OF THE SENSOR UNDER OBSERVATION: when a parameter goes into doubt, the robot compares it with the alternative confirming instrument
+// provided at design time. A critical sensor is redundant by obligation: the comparison is immediate and closes at the next frame (1 h). If the alternative instrument stays within B1 of the reference, the sensor is invalid and excluded;
+// otherwise the anomaly is real and the parameter returns to its colour and can trigger decisions.
+const TCHK=1,CHECK={};
+function levRaw(i,t){return levelOf(i,j=>stU(j,t))}
+for(let i=0;i<NT;i++){const g=GROUPS[GOF[i]];if(!g||!g.alt||!g.alt[i])continue;
+ for(let t=0;t<NF;t++)if(levRaw(i,t)==='g'){const A=g.alt[i],q=PAR(i),t1=t+TCHK,av=A.f(t1);CHECK[i]={t0:t,t1,alt:A.name,altU:A.u,altV:av,valid:Math.abs(av-q.ref)>q.b1};break}}
+function levAt(i,t){const C=CHECK[i];if(C&&t>=C.t1)return C.valid?lev(stU(i,t).u):'g';return levRaw(i,t)}
+// record of autonomous decisions: 1 stop and safe mode, 2 sensor verification started, 3 sensor invalid and excluded, 4 sensor valid (real anomaly)
+const EVL=[...Object.entries(SAFE).map(([p,x])=>({t:x.t,p:+p,code:1,i:x.i,c:x.c,of:x.of})),
+ ...Object.entries(CHECK).flatMap(([i,C])=>{i=+i;const p=Math.floor(i/(NA*NR)),c=coherence(i,j=>stU(j,C.t0));return [{t:C.t0,p,code:2,i,c:c.n,of:c.of},{t:C.t1,p,code:C.valid?4:3,i,c:c.n,of:c.of}]})].sort((a,b)=>a.t-b.t||a.code-b.code);
+const EVN={1:'stop and safe mode',2:'sensor verification started',3:'sensor invalid, excluded',4:'sensor valid, real anomaly'};
+// change of scenario: stops, sensor checks and the decision log are recomputed with the same rules
+function setScen(s){Object.keys(FAULT).forEach(k=>delete FAULT[k]);Object.assign(FAULT,s==='B'?FAULT_B:FAULT_A0);
+ Object.keys(SAFE).forEach(k=>delete SAFE[k]);
+ for(let t=0;t<NF;t++)for(let p=1;p<NP;p++){if(SAFE[p]!==undefined)continue;const S=j=>rawU(j,t);
+  for(let r=0;r<NR;r++){const i=id(p,2,r);if(rawU(i,t).u>3&&levelOf(i,S)==='r'){const c=coherence(i,S);SAFE[p]={t,i,c:c?c.n:0,of:c?c.of:0};break}}}
+ Object.keys(CHECK).forEach(k=>delete CHECK[k]);
+ for(let i=0;i<NT;i++){const g=GROUPS[GOF[i]];if(!g||!g.alt||!g.alt[i])continue;
+  for(let t=0;t<NF;t++)if(levRaw(i,t)==='g'){const A=g.alt[i],q=PAR(i),t1=t+TCHK,av=A.f(t1);CHECK[i]={t0:t,t1,alt:A.name,altU:A.u,altV:av,valid:Math.abs(av-q.ref)>q.b1};break}}
+ EVL.length=0;EVL.push(...[...Object.entries(SAFE).map(([p,x])=>({t:x.t,p:+p,code:1,i:x.i,c:x.c,of:x.of})),
+  ...Object.entries(CHECK).flatMap(([i,C])=>{i=+i;const p=Math.floor(i/(NA*NR)),c=coherence(i,j=>stU(j,C.t0));return [{t:C.t0,p,code:2,i,c:c.n,of:c.of},{t:C.t1,p,code:C.valid?4:3,i,c:c.n,of:c.of}]})].sort((a,b)=>a.t-b.t||a.code-b.code));
+ Object.keys(FC).forEach(k=>delete FC[k]);Object.keys(EVC).forEach(k=>delete EVC[k])}
+function eOf(i,u){const q=PAR(i),B0=q.b1/2;if(u<=1)return u*B0;if(u<=2)return B0+(u-1)*(q.b1-B0);if(u<=3)return q.b1+(u-2)*(q.b2-q.b1);return q.b2*Math.exp(u-3)}
+function valAt(i,t){const s=stU(i,t),q=PAR(i);return q.ref+s.sg*eOf(i,s.u)}
+// time to no return: (B2 − deviation) / slope of the deviation over the last 3 hours (regression)
+function tanr(i,t){const s=stU(i,t),L=levAt(i,t);if(L==='v'||L==='g')return null;if(L==='r')return {kind:'sup'};const q=PAR(i);
+ let n=0,sx=0,sy=0,sxx=0,sxy=0;for(let k=Math.max(0,t-3);k<=t;k++){const x=k-t,y=eOf(i,stU(i,k).u);n++;sx+=x;sy+=y;sxx+=x*x;sxy+=x*y}
+ const den=n*sxx-sx*sx;if(n<3||den===0)return {kind:'stab'};const v=(n*sxy-sx*sy)/den;if(v<=1e-9)return {kind:'stab'};return {kind:'t',h:(q.b2-eOf(i,s.u))/v}}
+// FRAME CODING (on board) and DECODING (on the ground)
+const LVC={v:0,a:1,r:2,g:3},LVD=['v','a','r','g'];
+function encode(t){const bits=[];const put=(v,n)=>{for(let k=n-1;k>=0;k--)bits.push((v>>k)&1)};
+ put(t,16);put(NP,8);
+ for(let i=0;i<NT;i++){const s=stU(i,t);put(LVC[levAt(i,t)],2);put(s.sg<0?1:0,1);put(Math.min(63,Math.round(s.u*15)),6)}
+ let mask=0;for(let p=1;p<NP;p++)if(SAFE[p]&&t>=SAFE[p].t)mask|=1<<p;put(mask,8);
+ const al=[];for(let i=0;i<NT;i++){const L=levAt(i,t);if(L==='a'||L==='r')al.push(i)}
+ put(al.length,8);for(const i of al){const T=tanr(i,t),p=Math.floor(i/(NA*NR));let m;
+  if(SAFE[p]&&t>=SAFE[p].t&&T&&T.kind!=='sup')m=0xFFFD;else if(!T||T.kind==='stab')m=0xFFFF;else if(T.kind==='sup')m=0xFFFE;else m=Math.min(0xFFFC,Math.round(T.h*60));put(i,8);put(m,16)}
+ const ev=EVL.filter(e=>t>=e.t);put(ev.length,8);for(const e of ev){put(e.t,16);put(e.p,8);put(e.code,8);put(e.i,8);put(e.c,4);put(e.of,4)}
+ while(bits.length%8)bits.push(0);const by=new Uint8Array(bits.length/8);for(let k=0;k<by.length;k++){let v=0;for(let j=0;j<8;j++)v=v<<1|bits[k*8+j];by[k]=v}return by}
+function decode(by){let pos=0;const get=n=>{let v=0;for(let k=0;k<n;k++){const b=(by[(pos>>3)]>>(7-(pos&7)))&1;v=v<<1|b;pos++}return v};
+ const t=get(16),np=get(8),P=[];for(let i=0;i<np*NA*NR;i++){const L=LVD[get(2)],sg=get(1)?-1:1,u=get(6)/15;P.push({L,sg,u})}
+ const mask=get(8),safe=[...Array(np)].map((_,p)=>!!(mask&(1<<p)));
+ const na=get(8),T={};for(let k=0;k<na;k++){const i=get(8),m=get(16);T[i]=m===0xFFFF?{kind:'stab'}:m===0xFFFE?{kind:'sup'}:m===0xFFFD?{kind:'fermo'}:{kind:'t',h:m/60}}
+ const ne=get(8),EV=[];for(let k=0;k<ne;k++)EV.push({t:get(16),p:get(8),code:get(8),i:get(8),c:get(4),of:get(4)});return {t,P,safe,T,EV}}
+const $=x=>document.getElementById(x);
+const fmt=(x,d)=>(Math.abs(x)<5*Math.pow(10,-d-1)?0:x).toFixed(d).replace('-','−');
+const SCM=1000/21.5,am=mm=>Math.atan(mm/500)*180/Math.PI*60,capmm=px=>px*0.7/SCM*10;
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const CELL={vl:'#D4EDBC',v:'#5BAA3C',a:'#FFB45A',r:'#A0102A',g:'#B8C0C6'},TXC={a:'#B35F00',r:'#A0102A',g:'#4A555E'},RANK={v:0,g:1,a:2,r:3};
+const FN=15.5,FT=17,FV=16,LN={v:'within B1',a:'beyond B1',r:'beyond B2',g:'doubt'};
+const DEFS='<defs><style>.m{font-family:"IBM Plex Mono",ui-monospace,monospace}</style><pattern id="ghatch" patternUnits="userSpaceOnUse" width="10" height="10" patternTransform="rotate(45)"><rect width="10" height="10" fill="#B8C0C6"/><rect width="3" height="10" fill="#fff" opacity=".55"/></pattern></defs>';
+let cur=0,page=0,timer=null,prevR=new Set(),ackT=-1,D=null,LASTDIM=null;
+// SIMULTANEOUS EMERGENCIES: locked page and queue of the other pages beyond B2, in priority order
+let lock=null,queue=[];
+// LOSS OF SIGNAL WITH NO RECOVERY: after LOSS the base sees only the last frame received; on board everything goes on
+let LOSS=null;const GF=f=>LOSS!==null&&f>LOSS?LOSS:f;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,RECENT=6;
+const coord=i=>{const q=PAR(i);return `${PAGES[q.p].short} · ${LET[q.a]}${q.r+1}`};
+const cs=i=>{const q=PAR(i);return LET[q.a]+(q.r+1)};
+function tlab(T){if(!T)return '';if(T.kind==='sup')return 'exceeded';if(T.kind==='stab')return '∞';if(T.kind==='fermo')return 'stopped';return '≈ '+(T.h<10?fmt(T.h,1):fmt(T.h,0))+' h'}
+// coherence computed on the ground from the decoded frame
+function cohD(X,i){return coherence(i,j=>X.P[j])}
+// everything drawn comes from the decoded frame X, plus the design table (PAGES, GROUPS)
+function info(X,i){const s=X.P[i],q=PAR(i),T=X.T[i];
+ if(s.L==='g'){const e=[...X.EV].reverse().find(x=>x.i===i&&x.code>=2),c=e?{n:e.c,of:e.of}:cohD(X,i);return {u:s.u,sg:s.sg,L:'g',t:e?(e.code===3?'invalid':'checking'):'doubt',val:c?`coherence ${c.n} of ${c.of}`:'uncertain',hrs:Infinity}}
+ return {u:s.u,sg:s.sg,L:s.L,t:s.L!=='v'?tlab(T):'',val:s.L!=='v'?fmt(q.ref+s.sg*q.b2,q.d)+' '+q.u:'',hrs:s.L==='r'?0:(T&&T.kind==='t'?T.h:Infinity)}}
+const FC={};function frameD(t){return FC[t]||(FC[t]=decode(encode(t)))}
+function events(f){const ev=[];let A=frameD(0);for(let k=1;k<=f;k++){const B=frameD(k);for(let i=0;i<NT;i++)if(A.P[i].L!==B.P[i].L)ev.push({t:k,i,from:A.P[i].L,to:B.P[i].L});A=B}return ev}
+const EVC={};function eventsC(f){return EVC[f]||(EVC[f]=events(f))}
+function pageSum(X,p){let w=null,n=0;for(let a=0;a<NA;a++)for(let r=0;r<NR;r++){const I=info(X,id(p,a,r));if(I.L==='v')continue;n++;if(!w||RANK[I.L]>RANK[w.L]||(RANK[I.L]===RANK[w.L]&&I.hrs<w.hrs))w={...I,a,r}}return w?{...w,n}:null}
+const TX=(x,y,s,a,ex='')=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a}" ${ex}>${esc(s)}</text>`;
+// CIRCLE CELL: three concentric zones, inner disc = within B1, first ring = up to B2, outer ring = beyond B2.
+// The colour of the level fills all zones up to the one reached; the black dot is the value (left decreasing, right increasing).
+let CIRC=true,CMODE='cn';const CS=()=>CMODE==='cs'||CMODE==='cn',CN=()=>CMODE==='cn';
+const NFS=15.5,NCW=0.56,nmWrap=(s,mx)=>{const ws=s.split(' ');const L=[''];ws.forEach(w=>{const q=L[L.length-1];if(q&&(q+' '+w).length*NFS*NCW>mx)L.push(w);else L[L.length-1]=q?q+' '+w:w});return L};
+const R3side=h=>CMODE==='cl'?22:h/2-5;
+function circCell(I,lv,x0,y1,w,h){const S=CS(),R3=S?24:R3side(h),R2=R3*0.70,R1=R3*0.42,cx=S?x0+w/2:x0+R3+6,cy=S?y1+28:y1+h/2;let o='';
+ const C=(r,fill,extra='')=>`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${fill}" ${extra}/>`;
+ o+=`<rect x="${x0.toFixed(1)}" y="${y1}" width="${w.toFixed(1)}" height="${h}" fill="#F6F8F9"/>`;
+ o+=C(R3,'#FFFFFF');
+ if(I.L==='g')o+=C(R3,'url(#ghatch)');
+ else if(I.L==='r')o+=C(R3,CELL.r);
+ else if(I.L==='a')o+=C(R2,CELL.a);
+ else o+=C(R1,lv==='vl'?CELL.vl:CELL.v);
+ const ring=I.L==='r'?'#FFFFFF':'#5A6670';
+ o+=C(R1,'none',`stroke="${ring}" stroke-width="1.2" stroke-opacity=".8"`)+C(R2,'none',`stroke="${ring}" stroke-width="1.2" stroke-opacity=".8"`)+C(R3,'none','stroke="#1F2A33" stroke-width="2"');
+ if(I.L!=='g'){const u=I.u,rr=u<=2?u/2*R1:(u<=3?R1+(u-2)*(R2-R1):Math.min(R3-3,R2+(u-3)*(R3-R2)));const dx=I.sg*rr;
+  {const k=I.L==='r'?'#FFFFFF':'#5A6670',X1=cx.toFixed(1),Y1=cy.toFixed(1);o+=`<path d="M${(cx-3.5).toFixed(1)} ${Y1}H${(cx+3.5).toFixed(1)}M${X1} ${(cy-3.5).toFixed(1)}V${(cy+3.5).toFixed(1)}" stroke="${k}" stroke-width="1.2" fill="none"/>`}
+  if(u>0.02)o+=`<circle cx="${(cx+dx).toFixed(1)}" cy="${cy.toFixed(1)}" r="4.2" fill="${I.L==='r'?'#FFFFFF':'#18232C'}" stroke="${I.L==='r'?'#18232C':'#FFFFFF'}" stroke-width="1.2"/>`}
+ return o}
+// FIGURE: summary band + table of changes (pg<0) or grid of page pg. Pure function: used by the screen and by the log file.
+function figSVG(f,pg,ack,q=[]){const X=frameD(f),t=TX;let o=DEFS;
+ const BW=1000/(NP+1),BH=70;
+ {const ev=eventsC(f),last=ev[ev.length-1],hot=last&&f-last.t<RECENT,x=4,on=pg<0;
+  const nrec=hot?ev.filter(e=>f-e.t<RECENT).length:0,blink=hot&&last.t>ack&&!RM;
+  const bg=hot?(last.to==='r'?CELL.r:(last.to==='a'?CELL.a:(last.to==='g'?CELL.g:CELL.vl))):'#E3E7EA',fg=hot&&last.to==='r'?'#fff':'#18232C';
+  o+=`<g data-p="-1" style="cursor:pointer"><rect x="${x}" y="4" width="${BW-8}" height="${BH-8}" rx="6" fill="${bg}" stroke="${on?'#1F2A33':'#9AA6AE'}" stroke-width="${on?4:1.2}"/>`;
+  if(blink)o+=`<rect x="${x-1}" y="3" width="${BW-6}" height="${BH-6}" rx="7" fill="none" stroke="#1F2A33" stroke-width="5"><animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/></rect>`;
+  const lq=last?PAR(last.i):null,arrow=last?(last.to==='g'?'?':(RANK[last.to]>RANK[last.from]?'↑':'↓')):'';
+  o+=t(x+12,30,'Changes'+(nrec?` (${nrec})`:''),'start',`font-size="17" font-weight="700" fill="${fg}"`)+
+   t(x+12,54,last?`${PAGES[lq.p].short.replace('Robot ','R')} ${LET[lq.a]}${lq.r+1} ${arrow}`:'none','start',`font-size="17" class="m" ${hot?'font-weight="700"':''} fill="${hot?fg:'#5D6B75'}"`)+'</g>'}
+ for(let p=0;p<NP;p++){const w=pageSum(X,p),L=w?w.L:'v',x=(p+1)*BW+4,on=p===pg,sf=X.safe[p],inq=q.includes(p);
+  const bg=L==='r'?CELL.r:(L==='a'?CELL.a:(L==='g'?CELL.g:CELL.vl)),fg=L==='r'?'#fff':'#18232C';
+  o+=`<g data-p="${p}" style="cursor:pointer"><rect x="${x}" y="4" width="${BW-8}" height="${BH-8}" rx="6" fill="${bg}" stroke="${on?'#1F2A33':'#9AA6AE'}" stroke-width="${on?4:1.2}"/>`+
+   (inq?`<rect x="${x-1}" y="3" width="${BW-6}" height="${BH-6}" rx="7" fill="none" stroke="#1F2A33" stroke-width="5" ${RM?'stroke-dasharray="8 5"/>':'><animate attributeName="opacity" values="1;0;1" dur="0.8s" repeatCount="indefinite"/></rect>'}`:'')+(inq?`<rect x="${x+4}" y="9" width="${BW-16}" height="${BH-18}" rx="4" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="10 6"/>`:'')+t(x+12,30,PAGES[p].short+(inq?' · queued':(w&&w.n>1?` (${w.n})`:'')),'start',`font-size="17" font-weight="700" fill="${fg}"`)+
+   t(x+12,54,sf?`${LET[w.a]}${w.r+1} · stopped`:(w?`${LET[w.a]}${w.r+1} · ${w.t}`:'within B1'),'start',`font-size="17" class="m" ${w?'font-weight="700"':''} fill="${fg}"`)+'</g>'}
+ let y=BH+18;
+ if(pg<0){o+=t(500,y,'Parameters beyond B1, doubts and changes','middle','font-size="18" font-weight="700" fill="#18232C"');y+=34;
+  const cols=[[10,'Coordinate'],[205,'Parameter'],[470,'Status'],[590,'Direction'],[690,'No return'],[830,'Changed at']];
+  cols.forEach(c=>o+=t(c[0],y,c[1],'start','font-size="15" font-weight="600" fill="#5D6B75"'));y+=10;o+=`<line x1="0" y1="${y}" x2="1000" y2="${y}" stroke="#C9D1D6"/>`;
+  const ev=eventsC(f),mv=[];for(let i=0;i<NT;i++){const I=info(X,i);if(I.L!=='v')mv.push({i,...I})}mv.sort((a,b)=>RANK[b.L]-RANK[a.L]||a.hrs-b.hrs);
+  mv.forEach(m=>{y+=34;const le=[...ev].reverse().find(e=>e.i===m.i),c=TXC[m.L],q=PAR(m.i);
+   o+=`<g data-p="${q.p}" style="cursor:pointer"><rect x="0" y="${y-24}" width="1000" height="32" fill="${m.L==='r'?'#F8E4E7':(m.L==='g'?'#ECEFF1':'#FFF1DE')}"/>`+
+    t(10,y,coord(m.i),'start',`font-size="17" class="m" font-weight="700" fill="${c}"`)+t(205,y,q.n,'start',`font-size="17" fill="${c}"`)+
+    t(470,y,m.L==='g'?m.t:LN[m.L],'start',`font-size="17" fill="${c}"`)+t(590,y,m.sg>0?'rising':'falling','start','font-size="17" fill="#18232C"')+
+    t(690,y,m.L==='g'?m.val:m.t,'start',`font-size="${m.L==='g'?13:17}" class="m" fill="#18232C"`)+t(830,y,le?`T+${le.t} h`:'—','start','font-size="17" fill="#18232C"')+'</g>'});
+  if(!mv.length){y+=34;o+=t(10,y,'All parameters within B1.','start','font-size="17" fill="#5D6B75"')}
+  if(X.EV.length){y+=40;o+=t(10,y,'Autonomous decisions','start','font-size="16" font-weight="700" fill="#18232C"');
+   X.EV.forEach(e=>{y+=28;o+=t(10,y,evText(e),'start',`font-size="15" fill="${e.code===1?CELL.r:'#4A555E'}"`)})}
+  y+=26;o+=t(10,y,'Tap a row to open the page of the parameter.','start','font-size="15" fill="#5D6B75"');
+  return {svg:o,H:y+16}}
+ o+=t(500,y,`${PAGES[pg].name}${X.safe[pg]?' · in safe mode':''}`,'middle',`font-size="18" font-weight="700" fill="${X.safe[pg]?CELL.r:'#18232C'}"`);y+=18;
+ const per=3,GW=1000/per;
+ if(!CN())for(let band=0;band<2;band++){const y0=y;
+  for(let c=0;c<per;c++){const a=band*per+c,x=c*GW+6;let worst='v';
+   for(let r=0;r<NR;r++){const L=info(X,id(pg,a,r)).L;if(RANK[L]>RANK[worst])worst=L}
+   o+=`<rect x="${x-6}" y="${y0+2}" width="5" height="22" fill="${worst==='v'?CELL.v:CELL[worst]}"/>`+t(x+4,y0+19,`${LET[a]} · ${PAGES[pg].areas[a][0]}`,'start','font-size="16" font-weight="600" fill="#18232C"');
+   for(let r=0;r<NR;r++){const i=id(pg,a,r),I=info(X,i),b=I.L!=='v',yy=y0+30+(r+1)*21;
+    o+=t(x+34,yy,LET[a]+(r+1),'end',`font-size="${FN}" class="m" ${b?`font-weight="700" fill="${TXC[I.L]}"`:'fill="#5D6B75"'}`)+t(x+42,yy,PAR(i).n,'start',`font-size="${FN}" ${b?`font-weight="600" fill="${TXC[I.L]}"`:'fill="#18232C"'}`)}}
+  y=y0+30+NR*21+18;if(band===0)o+=`<line x1="0" y1="${y-8}" x2="1000" y2="${y-8}" stroke="#C9D1D6"/>`}
+ const TOPB=CN()?44:22,GX=CN()?70:(CMODE==='cl'?125:200),GY=CN()?y+34:y+84,CWd=(1000-GX)/NR,CHt=CN()?154:(CS()?124:92);
+ if(!CN())o+=t(GX-12,GY-34,CMODE==='cl'?'Area ↓':'Function ↓','end','font-size="15" font-weight="600" fill="#5D6B75"')+t(GX-12,GY-12,CMODE==='cl'?'No. →':'Parameter no. →','end','font-size="15" font-weight="600" fill="#5D6B75"');
+ o+=t(500,CN()?GY-12:GY-62,CIRC?'In the cell: disc = within B1, first ring = up to B2, outer ring = beyond B2; dot left decreasing, right increasing':'In the cell: left of the centre the value decreases, right it increases; strips up to B0, B1 and B2','middle',`font-size="${CIRC?14:16}" fill="#5D6B75"`);
+ if(!CN())for(let r=0;r<NR;r++)o+=t(GX+(r+.5)*CWd,GY-12,String(r+1),'middle','font-size="18" class="m" font-weight="600" fill="#5D6B75"');
+ const wrap=(s,mx)=>{const ws=s.split(' ');let L=[''];ws.forEach(w=>{const q=L[L.length-1];if(q&&(q+' '+w).length>mx&&w!=='·')L.push(w);else L[L.length-1]=q?q+' '+w:w});return L};
+ for(let a=0;a<NA;a++){let wc='v';for(let r=0;r<NR;r++){const L=info(X,id(pg,a,r)).L;if(RANK[L]>RANK[wc])wc=L}
+  if(CN()){const top=GY+a*CHt,col=wc==='v'?'#18232C':TXC[wc],ws=PAGES[pg].areas[a][0].split(' '),L=[''];ws.forEach(w=>{const q=L[L.length-1];if(q&&(q+' '+w).length*18*0.5>124)L.push(w);else L[L.length-1]=q?q+' '+w:w});const one=L.length===1,yc=top+77,afz=Math.min(18,150/(Math.max(...L.map(x=>x.length))*0.6));
+   o+=`<rect x="${GX-10}" y="${top+TOPB-2}" width="6" height="${CHt-TOPB-2}" fill="${wc==='v'?CELL.v:CELL[wc]}"/>`;
+   L.forEach((s2,k)=>{const xx=one?50:(k===0?34:55);o+=`<text x="${xx}" y="${yc}" transform="rotate(-90 ${xx} ${yc})" text-anchor="middle" font-size="${afz.toFixed(1)}" font-weight="700" fill="${col}">${esc(s2)}</text>`});
+   o+=t(12,top+15,LET[a],'middle',`font-size="16" font-weight="700" class="m" fill="${col}"`);continue}
+  const NL=CMODE==='cl',L=wrap(`${LET[a]} · ${PAGES[pg].areas[a][0]}`,Math.floor((GX-16)/(NL?8.1:9.4))),yc=GY+(a+.5)*CHt+16;
+  L.forEach((s,k)=>{o+=t(GX-12,yc+(k-(L.length-1)/2)*(NL?17:20),s,'end',`font-size="${NL?14:17}" font-weight="700" fill="${wc==='v'?'#18232C':TXC[wc]}"`)})}
+ for(let a=0;a<NA;a++)for(let r=0;r<NR;r++){const I=info(X,id(pg,a,r)),x=GX+r*CWd,yy=GY+a*CHt;const lv=I.L==='v'?(I.u<=1?'vl':'v'):I.L;
+  const x0=x+6,w=CWd-12,y1=yy+TOPB,h=CHt-TOPB-6,sw=w/6,cx=x0+w/2;
+  if(CIRC){o+=circCell(I,lv,x0,y1,w,h)}else{
+  o+=`<rect x="${x0.toFixed(1)}" y="${y1}" width="${w.toFixed(1)}" height="${h}" fill="#F6F8F9"/>`;
+  if(I.L==='g')o+=`<rect x="${x0.toFixed(1)}" y="${y1}" width="${w.toFixed(1)}" height="${h}" fill="url(#ghatch)"/>`;
+  else{if(I.u>0.02){const k=Math.min(I.u,3),len=k*sw,col=I.u>3?CELL.r:CELL[lv];const fx=I.sg>0?cx:cx-len;
+    o+=`<rect x="${fx.toFixed(1)}" y="${y1}" width="${len.toFixed(1)}" height="${h}" fill="${col}"/>`;
+    if(I.u>=3+Math.LN2){const ex=I.sg>0?x0+w-4:x0+4,dx=I.sg>0?-1:1,cy=y1+9;let pth='';for(const k of [0,9])pth+=`M${(ex+dx*(k+8)).toFixed(1)} ${cy-6} L${(ex+dx*k).toFixed(1)} ${cy} L${(ex+dx*(k+8)).toFixed(1)} ${cy+6} `;
+     o+=`<path d="${pth}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`}}
+   const vl=qs=>qs.map(q=>`M${(x0+q*sw).toFixed(1)} ${y1}v${h}`).join('');
+   o+=`<path d="${vl([2,4])}" stroke="#AEB8BF" stroke-width=".8" stroke-dasharray="3 3" opacity=".6"/><path d="${vl([1,5])}" stroke="#F2A04A" stroke-width="1" opacity=".6"/>`;
+   o+=`<line x1="${cx.toFixed(1)}" y1="${y1}" x2="${cx.toFixed(1)}" y2="${y1+h}" stroke="#5A6670" stroke-width="1.4"/>`}}
+  o+=`<rect x="${x0.toFixed(1)}" y="${y1}" width="${w.toFixed(1)}" height="${h}" fill="none" stroke="#1F2A33" stroke-width="3" shape-rendering="crispEdges"/>`;
+  const al=I.L!=='v',c2=LET[a]+(r+1);
+  const cyy=CN()?y1+3:yy+1;if(al){const bw=c2.length*8.6+8;o+=`<rect x="${(CN()?x0+3:x0).toFixed(1)}" y="${cyy}" width="${bw.toFixed(1)}" height="18" rx="3" fill="#fff" stroke="${TXC[I.L]}" stroke-width="1.5"/>`+t((CN()?x0+3:x0)+bw/2,cyy+13.5,c2,'middle',`font-size="14" class="m" font-weight="700" fill="${TXC[I.L]}"`)}
+  else o+=t(CN()?x0+6:x0+2,CN()?y1+17:yy+15,c2,'start','font-size="13" class="m" fill="#5A6670"');
+  if(CN()){const NL=nmWrap(PAR(id(pg,a,r)).n,w-4);NL.slice(0,2).forEach((s,k)=>{const fz=Math.min(NFS,(w-4)/(s.length*NCW));o+=t(cx,(NL.length>1?yy+17:yy+27)+k*19,s,'middle',`font-size="${fz.toFixed(1)}" ${al?`font-weight="700" fill="${TXC[I.L]}"`:'fill="#18232C"'}`)})}
+  if(I.t){const halo='paint-order="stroke" stroke="#fff" stroke-width="5" stroke-linejoin="round"',side=CIRC&&!CS(),d3=2*R3side(h),tw=side?(w-d3-16):(w-8),tcx=side?x0+d3+8+(w-d3-8)/2:cx,fit=(s,fz)=>Math.min(fz,tw/(s.length*0.6)).toFixed(1),tY=CS()?y1+70:y1+h/2+2,vY=tY+19;
+   o+=t(tcx,tY,I.t,'middle',`font-size="${fit(I.t,FT)}" class="m" font-weight="700" fill="#18232C" ${halo}`)+t(tcx,vY,I.val,'middle',`font-size="${fit(I.val,FV)}" class="m" fill="#18232C" ${halo}`)}}
+ LASTDIM=[CWd-12,CHt-TOPB-6];
+ return {svg:o,H:GY+NA*CHt+10}}
+function evText(e){const q=PAR(e.i),c2=`${LET[q.a]}${q.r+1} ${q.n}`;
+ if(e.code===1)return `T+${e.t} h · ${PAGES[e.p].name} · stop and safe mode · ${c2} beyond B2 · coherence ${e.c} of ${e.of}`;
+ if(e.code===2)return `T+${e.t} h · ${PAGES[e.p].name} · verification of sensor ${c2} · coherence ${e.c} of ${e.of}`;
+ const C=CHECK[e.i];return `T+${e.t} h · ${PAGES[e.p].name} · ${c2}: ${C.alt} ${fmt(C.altV,q.d)} ${C.altU} · ${EVN[e.code]}`}
+function draw(){const f=GF(cur);D=frameD(f);drawCombos(f);lossMsg(f);if(page<0){const ev=eventsC(f);if(ev.length)ackT=Math.max(ackT,ev[ev.length-1].t)}
+ const R=figSVG(f,page,ackT,queue);$('fig').setAttribute('viewBox',`0 0 1000 ${R.H}`);$('fig').innerHTML=R.svg;side(f);drawTable(f);drawBars(f);if(page>=0)drawMeas(R.H)}
+function pageCombo(p,X){let b=null;for(const c of COMBOS){if(PAR(c.main[0]).p!==p)continue;const s=comboState(c,X);if(s.st!=='vero'&&s.st!=='non confermato')continue;if(!b||c.cls>b.c.cls||(c.cls===b.c.cls&&s.st==='vero'))b={c,s}}return b}
+const STN={vero:'real no return',['non confermato']:'not confirmed, probably the sensor',dubbio:'doubt about the sensor',avvicinamento:'approaching',lontano:'far'};
+function reqText(c){const ar=d=>d>0?'↑':(d<0?'↓':'↕');return `${cs(c.main[0])} ${ar(c.main[1])} beyond B2`+c.need.map(o=>' + '+o.map(([j,d])=>`${cs(j)} ${ar(d)}`).join(' or ')+' beyond B1').join('')}
+function drawCombos(f){const X=frameD(f),lost=LOSS!==null&&cur>LOSS;
+ let h='<tr><th>System</th><th>Combination</th><th>Required parameters</th><th>Consequence</th><th>State</th><th>In the required state</th><th>Time</th></tr>';
+ for(const c of COMBOS){const s=comboState(c,X),p=PAR(c.main[0]).p,bg={vero:'#F8E4E7',['non confermato']:'#ECEFF1',dubbio:'#ECEFF1',avvicinamento:'#FFF1DE',lontano:'#fff'}[s.st];
+  const tm=s.st==='vero'?'reached':(s.st==='avvicinamento'&&s.h!=null?`≈ ${s.h<10?fmt(s.h,1):fmt(s.h,0)} h to the main beyond B2${lost?`, around T+${fmt(f+s.h,0)} h`:''}`:'—');
+  h+=`<tr style="background:${bg}"><td>${PAGES[p].name}</td><td>${c.name}</td><td class="n" style="text-align:left">${reqText(c)}</td><td>${c.cls} · ${CONSEQ[c.cls]}</td><td class="${s.st==='vero'?'lv-r':(s.st==='avvicinamento'?'lv-a':(s.st==='lontano'?'':'lv-g'))}">${STN[s.st]}</td><td class="n">${s.n} of ${s.m}</td><td>${tm}</td></tr>`}
+ $('ctab').innerHTML=h;$('ctitle').textContent=`No-return combinations · ${lost?'last frame received, ':''}T+${f} h`}
+// reception register of the base: a ground event, separate from the events recorded on board
+const recvLine=()=>LOSS!==null&&cur>LOSS?`Base register (ground event): last frame received T+${LOSS} h; interruption noticed at T+${LOSS+1} h, first missing frame; no signal for ${cur-LOSS} h.`:'';
+function lossMsg(f){const el=$('loss');if(LOSS===null||cur<=LOSS){el.style.display='none';return}const X=frameD(f);
+ const v=COMBOS.filter(c=>comboState(c,X).st==='vero').map(c=>c.name),a=COMBOS.map(c=>[c,comboState(c,X)]).filter(([c,s])=>s.st==='avvicinamento');
+ el.style.cssText='display:block;background:#18232C;color:#fff;padding:8px 12px;border-radius:8px;font-size:15px;font-weight:600;margin:0 0 10px';
+ el.innerHTML=`<span style="display:block;border-bottom:1px solid #5D6B75;padding-bottom:4px;margin-bottom:4px">${esc(recvLine())}</span>`+esc(`Signal lost at T+${LOSS} h, with no recovery: for ${cur-LOSS} h the base has seen only the last frame received. On board the module and the robots carry on by themselves and record the log file. At the last frame: ${v.length?'true no return for '+v.join(', '):'no complete combination'}${a.length?'; approaching: '+a.map(([c,s])=>`${c.name}${s.h!=null?` (towards T+${fmt(f+s.h,0)} h)`:''}`).join(', '):''}.`)}
+function stateText(f){const X=frameD(f);let nA=0,nR=0,nG=0;for(let i=0;i<NT;i++){if(X.P[i].L==='a')nA++;if(X.P[i].L==='r')nR++;if(X.P[i].L==='g')nG++}
+ return `T+${f} h · `+(nA+nR?`${nA} parameters beyond B1${nR?`, ${nR} beyond B2`:''}`:'No parameter beyond B1')+(nG?`, ${nG} in doubt`:'')+'.'}
+function side(f){const ab=$('ack');ab.disabled=lock===null;ab.textContent=lock===null?'Acknowledge':`Acknowledge${queue.length?` · ${queue.length} queued`:''}`;
+ const rk=p=>{const x=prio(p,f);if(!x)return '';const pc=pageCombo(p,frameD(f));return ` (risk: ${CONSEQ[x.imp]}${pc?`; ${pc.s.st==='vero'?'real no return':'no return not confirmed'}, ${pc.c.name} ${pc.s.n} of ${pc.s.m}`:''})`};
+ const qd=$('queue');const cp=lock!==null?lock:page;qd.textContent=lock===null&&!queue.length?'':(`${cp>=0?`Open emergency: ${PAGES[cp].name}${rk(cp)}. The page stays fixed until "Acknowledge" is pressed.`:''}${queue.length?` Queued, in priority order: ${queue.map(p=>PAGES[p].name+rk(p)).join(', ')}.`:''}`).trim();
+ qd.style.cssText=(lock===null&&!queue.length?'display:none':(queue.length?'display:block;background:#A0102A;color:#fff':'display:block;background:#FFF1DE;color:#18232C'))+';padding:8px 12px;border-radius:8px;font-size:15px;font-weight:600;margin:0 0 10px';
+ ab.style.cssText=lock===null?'':(queue.length?'background:#A0102A;color:#fff;border-color:#A0102A;font-weight:600':'background:#18232C;color:#fff;border-color:#18232C');
+ $('readout').textContent=`Frame ${f+1} of ${NF} · T+${f} h (sol ${Math.floor(f/24.66)+1})`;
+ $('state').textContent=stateText(f);
+ $('dec').innerHTML=D.EV.length?'<b>Autonomous decisions:</b><br>'+D.EV.map(e=>`${esc(evText(e))} <button type="button" data-go="${e.t}" data-pg="${e.p}" style="font-size:13px;padding:2px 8px;min-height:0">Show the frame</button>`).join('<br>'):'No autonomous decision so far.';
+ const by=encode(f);const nal=Object.keys(D.T).length;
+ $('pkt').innerHTML=[['Header (time, number of pages)','3 bytes'],[`Status of the ${NT} parameters, 9 bits each`,`${NT*9/8} bytes`],['Robots in safe mode','1 byte'],[`Time to no return of the ${nal} parameters beyond B1`,`${1+3*nal} bytes`],[`Autonomous decisions with time and coherence (${D.EV.length})`,`${1+6*D.EV.length} bytes`],['<b>Total</b>',`<b>${by.length} bytes</b>`]].map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td></tr>`).join('');
+ $('hex').textContent=`Complete frame, ${by.length} bytes, in hexadecimal: `+[...by].map(b=>b.toString(16).padStart(2,'0')).join(' ');
+ let ok=0;for(let i=0;i<NT;i++){const s=stU(i,f);if(D.P[i].L===levAt(i,f)&&D.P[i].sg===(s.sg<0?-1:1))ok++}
+ $('chk').textContent=`Ground check of this frame: decoded level and direction match the on-board ones for ${ok} parameters out of ${NT}.`}
+function nrStr(i,f){const L=levAt(i,f),q=PAR(i),s=stU(i,f);if(L==='v'||L==='g')return '—';return fmt(q.ref+s.sg*q.b2,q.d)+' '+q.u}
+function gState(i,f){const C=CHECK[i];if(C&&f>=C.t1)return 'invalid instrument';if(C&&f>=C.t0)return 'doubt, being checked';return 'doubt'}
+function tStr(i,f){const L=levAt(i,f);if(L==='g'){const C=CHECK[i],c=coherence(i,j=>stU(j,C&&f>=C.t0?C.t0:f));return `${gState(i,f)}, coherence ${c?c.n:1} of ${c?c.of:1}`}if(L==='v')return '—';
+ const p=Math.floor(i/(NA*NR));if(SAFE[p]&&f>=SAFE[p].t&&L!=='r')return 'stopped';const T=tanr(i,f);return tlab(T&&T.kind==='t'?{kind:'t',h:Math.min(0xFFFC,Math.round(T.h*60))/60}:T)}
+function tableHTML(f,pg){const pages=pg<0?[...Array(NP).keys()]:[pg];
+ let h='<tr><th></th><th>Parameter</th><th>Value</th><th>Ref.</th><th>B1</th><th>B2</th><th>Status</th><th>Time to no return</th><th>Value at no return</th></tr>';
+ for(const p of pages){if(pages.length>1)h+=`<tr class="area"><td colspan="9" style="background:#E8ECEE">${PAGES[p].name}${SAFE[p]&&f>=SAFE[p].t?' · in safe mode':''}</td></tr>`;
+  PAGES[p].areas.forEach((A,a)=>{h+=`<tr class="area"><td colspan="9">${LET[a]} · ${A[0]}</td></tr>`;
+   for(let r=0;r<NR;r++){const i=id(p,a,r),q=PAR(i),L=levAt(i,f);
+    h+=`<tr><td class="n lv-${L}">${LET[a]}${r+1}</td><td class="lv-${L}">${q.n}</td><td class="n lv-${L}">${fmt(valAt(i,f),q.d)} ${q.u}</td><td class="n">${fmt(q.ref,q.d)}</td><td class="n">±${fmt(q.b1,q.d)}</td><td class="n">±${fmt(q.b2,q.d)}</td><td class="lv-${L}">${L==='g'?gState(i,f):LN[L]}</td><td class="n">${tStr(i,f)}</td><td class="n">${nrStr(i,f)}</td></tr>`}})}
+ return h}
+function drawTable(f){const pg=page<0?-1:page;$('ttitle').textContent=`Table of values · ${pg<0?'all pages':PAGES[pg].name} · T+${f} h`;$('tab').innerHTML=tableHTML(f,pg)}
+function drawBars(f){const pg=page<0?null:page;if(pg===null){$('bars').innerHTML='<p class="sub">Open a page from the summary band to see its bars.</p>';return}
+ const COL={v:'var(--ok)',a:'var(--warn)',r:'var(--bad)',g:'#8A949B'};
+ $('bars').innerHTML=PAGES[pg].areas.map((A,a)=>`<div class="bgrp"><h3>${LET[a]} · ${A[0]}</h3><div class="brow hd"><span></span><span>Parameter</span><span></span><span class="bval">Value</span><span class="bval c5">No return</span><span class="bval c6">Value at NR</span></div>`+
+  [...Array(NR).keys()].map(r=>{const i=id(pg,a,r),q=PAR(i),v=valAt(i,f),L=levAt(i,f),lo=q.ref-1.3*q.b2,hi=q.ref+1.3*q.b2,pc=x=>Math.max(0,Math.min(100,(x-lo)/(hi-lo)*100)).toFixed(1);
+   const tk=[[q.ref-q.b1,'warn'],[q.ref+q.b1,'warn'],[q.ref-q.b2,'bad'],[q.ref+q.b2,'bad']].map(([x,c])=>`<span class="btick" style="left:${pc(x)}%;background:var(--${c})"></span>`).join('')+`<span class="btick" style="left:${pc(q.ref)}%;background:var(--ok);width:3px"></span>`;
+   return `<div class="brow"><span class="bn">${LET[a]}${r+1}</span><span>${q.n}</span><span class="btrack"><span class="bfill" style="width:${pc(v)}%;background:${COL[L]};opacity:.85"></span>${tk}</span><span class="bval" style="color:${L==='v'?'var(--ink)':COL[L]}">${fmt(v,q.d)} ${q.u}</span><span class="bval c5">${L==='v'?'':tStr(i,f).replace(/^doubt, /,'')}</span><span class="bval c6">${nrStr(i,f)==='—'?'':nrStr(i,f)}</span></div>`}).join('')+'</div>').join('')}
+const TWM=(cw,ch)=>CIRC&&!CS()?cw-2*R3side(ch)-16:cw-8;
+function drawMeas(H){const [cw,ch]=LASTDIM,mm=x=>fmt(x/SCM*10,1)+' mm',A=f=>fmt(am(capmm(f)),0)+'′';
+ const rows=[['Page height (band, names and grid)',fmt(H/SCM,1)+' cm out of 28.6 cm'],['Cell (width × height)',mm(cw)+' × '+mm(ch)],[CIRC?'Circle (diameter)':'Strip',CIRC?mm(CS()?48:2*R3side(ch)):mm(cw/6)],['Summary band, text',A(17)],['Parameter names',A(FN)],['Time to no return in the cell',A(Math.min(FT,TWM(cw,ch)/(7*0.6)))+' (≈ 9.9 h)'],['Value at no return in the cell',A(Math.min(FV,TWM(cw,ch)/(8*0.6)))+' (8 characters)']];
+ $('meas').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td></tr>`).join('')}
+// SAVING
+const hex=by=>[...by].map(b=>b.toString(16).padStart(2,'0')).join(' ');
+async function sha(txt){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return ''}}
+async function dlFile(fn,data,type){let dl=null;try{if(window.claude&&typeof claude.use==='function')dl=await claude.use('downloads')}catch(e){dl=null}
+ if(dl){await dl.save({filename:fn,data});return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+function frameData(f){const by=encode(f),X=frameD(f);
+ return {frame:f+1,time:`T+${f} h`,hours:f,state:stateText(f),code_bytes:by.length,code:hex(by),
+  decisions:X.EV.map(e=>({unit:PAGES[e.p].name,decision:EVN[e.code],time:`T+${e.t} h`,parameter:coord(e.i),coherence:`${e.c} of ${e.of}`,...(e.code>=3?{check:`${CHECK[e.i].alt} ${CHECK[e.i].altV} ${CHECK[e.i].altU}`}:{})})),
+  parameters:[...Array(NT).keys()].map(i=>{const q=PAR(i);return {unit:PAGES[q.p].name,coordinate:cs(i),name:q.n,measure:q.u,value:+valAt(i,f).toFixed(6),status:levAt(i,f)==='g'?gState(i,f):LN[levAt(i,f)]}})}}
+const svgWrap=(R,full)=>`<svg viewBox="0 0 1000 ${R.H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:${full?'100%':'760px'};height:auto;display:block;margin:6px auto">${R.svg.replace(/<animate[^>]*\/>/g,'')}</svg>`;
+const LOGCSS=`body{font-family:"IBM Plex Sans",system-ui,sans-serif;color:#18232C;max-width:1100px;margin:0 auto;padding:16px;font-size:14px}h1{font-size:20px}h2{font-size:17px}.fh{font-size:13px;color:#5D6B75;margin:4px 0 8px;word-break:break-all}
+table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid #C9D1D6;padding:2px 6px;text-align:left}td.n{text-align:right;white-space:nowrap;font-family:"IBM Plex Mono",ui-monospace,monospace}tr.area td{font-weight:600;background:#F6F8F9}
+.lv-a{color:#B35F00;font-weight:600}.lv-r{color:#A0102A;font-weight:600}.lv-g{color:#4A555E;font-weight:600;font-style:italic}section.fr{border-top:2px solid #C9D1D6;margin-top:18px;padding-top:8px}.pg{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media (max-width:900px){.pg{grid-template-columns:1fr}}`;
+async function saveFrame(){const f=GF(cur),rl=recvLine(),d=frameData(f);if(rl)d.registro_base=rl;const json=JSON.stringify(d);d.sha256=await sha(json);
+ const doc=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mission to Mars · frame T+${f} h</title><style>${LOGCSS}</style></head><body>
+<h1>Mission to Mars · ${rl?'last frame received · ':''}frame ${f+1} of ${NF} · T+${f} h</h1><p class="fh">${esc(d.state)} · Names, values and scenario invented and declared.</p>${rl?`<p class="fh" style="font-weight:600;color:#18232C">${esc(rl)}</p>`:''}${svgWrap(figSVG(f,page,Infinity),page>=0)}
+<h2>${esc($('ttitle').textContent)}</h2><table>${$('tab').innerHTML}</table><p class="fh">Coded frame, ${d.code_bytes} bytes: <code>${d.code}</code></p><p class="fh">SHA-256 fingerprint of the frame data: <code>${d.sha256}</code></p>
+<script type="application/json" id="frame-data">${JSON.stringify(d).replace(/</g,'\\u003c')}<\/script></body></html>`;
+ try{await dlFile(`mars-frame-T${f}h.html`,doc,'text/html');$('logmsg').textContent=`Frame T+${f} h saved.`}catch(e){$('logmsg').textContent='Saving failed or cancelled.'}}
+// STORE THE LOG FILE: for each frame the band with changes and the 4 grids (SVG), table of on-board values, time, coded frame, SHA-256 fingerprint
+async function buildLog(){const recs=[],secs=[];
+ for(let f=0;f<NF;f++){const d=frameData(f);d.sha256=await sha(JSON.stringify(d));recs.push(d);
+  const figs=[-1,0,1,2,3].map(p=>svgWrap(figSVG(f,p,Infinity)));
+  const XX=frameD(f);let hp=-1,hw=null;for(let p=0;p<NP;p++){const w=pageSum(XX,p);if(w&&(!hw||RANK[w.L]>RANK[hw.L]||(RANK[w.L]===RANK[hw.L]&&w.hrs<hw.hrs))){hw=w;hp=p}}
+  const hot=hp>=0&&RANK[hw.L]>=RANK.a?`<h3 style="font-size:15px;margin:10px 0 0">Highlighted page, at full size: ${esc(PAGES[hp].name)} (${LN[hw.L]})</h3>${svgWrap(figSVG(f,hp,Infinity),true)}`:'';
+  secs.push(`<section class="fr" id="f${f+1}"><h2>Frame ${f+1} of ${NF} · T+${f} h</h2><p class="fh">${esc(d.state)}${d.decisions.length?' · Decisions: '+d.decisions.map(x=>esc(`${x.time} ${x.unit}, ${x.decision}, ${x.parameter}, coherence ${x.coherence}${x.check?', '+x.check:''}`)).join('; '):''}</p>${figs[0]}${hot}<h3 style="font-size:15px;margin:10px 0 0">Summary of the four pages</h3><div class="pg">${figs.slice(1).join('')}</div>
+<details><summary>Table of on-board values, 144 parameters</summary><table>${tableHTML(f,-1)}</table></details><p class="fh">Coded frame, ${d.code_bytes} bytes: <code>${d.code}</code></p><p class="fh">SHA-256 fingerprint of the frame data: <code>${d.sha256}</code></p></section>`)}
+ const head={scheme:'Mission to Mars: descent module and three robots, 144 parameters (invented and declared scenario)',author:'Rodolfo Berretti, ORCID 0009-0008-3313-1951',
+  rule:'sha256 = SHA-256 of the JSON string of the frame, without the sha256 field, in the field order recorded here',frames:recs};
+ const all=JSON.stringify(head,null,1),hall=await sha(all);
+ const idx=recs.map(d=>`<tr><td><a href="#f${d.frame}">${d.frame}</a></td><td>${d.time}</td><td>${esc(d.state)}</td><td class="n">${d.code_bytes}</td><td><code>${d.sha256.slice(0,16)}…</code></td></tr>`).join('');
+ const doc=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Log file · mission to Mars</title><style>${LOGCSS}</style></head><body>
+<h1>Graphical log file · ${esc(head.scheme)}</h1><p class="fh">${esc(head.author)} · Each frame brings together the summary band with the changes, the four grids, the table of on-board values, the time, the coded frame (9 bits per parameter) and the SHA-256 fingerprint of its data. The complete data are at the end of the file, as JSON, and in the .json file saved with it.</p>
+<p class="fh">SHA-256 fingerprint of the complete JSON data: <code>${hall}</code></p><table><tr><th>No.</th><th>Time</th><th>Status</th><th>Bytes</th><th>Fingerprint</th></tr>${idx}</table>
+${secs.join('\n')}
+<script type="application/json" id="log-data">${all.replace(/</g,'\\u003c')}<\/script></body></html>`;
+ return {doc,all,recs,hall}}
+async function saveLog(){const b=$('savearch');b.disabled=true;$('logmsg').textContent='Preparing the log file…';
+ try{const {doc,all,recs}=await buildLog();await dlFile('mars-onboard-archive.html',doc,'text/html');await dlFile('mars-onboard-archive.json',all,'application/json');
+  $('logmsg').textContent=`Full on-board archive: ${recs.length} frames (mars-onboard-archive.html and .json), to keep on board, not to transmit.`}
+ catch(e){$('logmsg').textContent='Saving failed or cancelled.'}b.disabled=false}
+// LOG FILE TO TRANSMIT: only the coded frames (9 bits per parameter) and the exact values travel, with the fingerprints; the drawings are redone at the base
+// format: "RCAPLOG2" | number of frames (2 bytes) | per frame: code length (2 bytes), code, values length (2 bytes), 144 values (64 bits each), SHA-256 of code and values (32 bytes) | SHA-256 of all the above (32 bytes); all compressed with gzip
+const MAGIC='RCAPLOG2';
+// exact values: 64 bits per parameter (IEEE 754 floating point), identical bit for bit to the on-board ones
+function encVals(f){const v=new Uint8Array(NT*8),dv=new DataView(v.buffer);for(let i=0;i<NT;i++)dv.setFloat64(8*i,valAt(i,f));return v}
+const decVal=(vb,i)=>new DataView(vb.buffer,vb.byteOffset,vb.byteLength).getFloat64(8*i);
+async function shaB(by){const b=await crypto.subtle.digest('SHA-256',by);return new Uint8Array(b)}
+const u16=(v)=>[v>>8&255,v&255],eqB=(a,b)=>a.length===b.length&&a.every((x,k)=>x===b[k]);
+async function gz(by,dir){if(typeof CompressionStream!=='function')return null;const cs=dir==='c'?new CompressionStream('gzip'):new DecompressionStream('gzip');return new Uint8Array(await new Response(new Blob([by]).stream().pipeThrough(cs)).arrayBuffer())}
+async function buildTx(){const parts=[...new TextEncoder().encode(MAGIC),...u16(NF)];let raw=0;
+ for(let f=0;f<NF;f++){const by=encode(f),vb=encVals(f),cv=new Uint8Array([...by,...vb]);raw+=cv.length;parts.push(...u16(by.length),...by,...u16(NT*8),...vb,...await shaB(cv))}
+ const body=new Uint8Array(parts),all=new Uint8Array([...body,...await shaB(body)]),z=await gz(all,'c');
+ return {plain:all,file:z||all,gz:!!z,codes:raw}}
+// strict reading: a malformed file is rejected, not interpreted
+// limiti per i file ricevuti: un file fatto apposta non deve poter occupare tutta la memoria
+const MAXZ=16*1048576,MAXD=64*1048576,MAXF=20000;
+async function gunzipMax(by,max,tooBig){const rd=new Blob([by]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();const parts=[];let tot=0;
+ for(;;){const {done,value}=await rd.read();if(done)break;tot+=value.length;if(tot>max){try{await rd.cancel()}catch(e){}throw tooBig}parts.push(value)}
+ const out=new Uint8Array(tot);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out}
+async function readTx(buf){let by=new Uint8Array(buf);const bad=m=>{throw new Error('malformed file: '+m)};
+ if(by.length>=2&&by[0]===0x1f&&by[1]===0x8b){if(by.length>MAXZ)bad(`file of ${fmt(by.length/1048576,1)} MB, over the 16 MB limit for a compressed file`);if(typeof DecompressionStream!=='function')throw new Error('This browser cannot decompress the file');const TB=new Error('x');let d;try{d=await gunzipMax(by,MAXD,TB)}catch(e){if(e===TB)bad('once decompressed it exceeds 64 MB: not a log of this mission');bad('damaged gzip compression')}by=d}else if(by.length>MAXD)bad(`file of ${fmt(by.length/1048576,1)} MB, over the 64 MB limit`);
+ if(by.length<8+2+32)bad('too short');
+ const mg=new TextDecoder().decode(by.slice(0,8));if(mg!==MAGIC&&mg!=='RCAPLOG1')throw new Error('Not an R.C.A.P. log file');const v2=mg===MAGIC;
+ const end=by.length-32,body=by.slice(0,end),okAll=eqB(await shaB(body),by.slice(end));
+ let pos=8;const n=by[pos]<<8|by[pos+1];pos+=2;if(n>MAXF)bad(`${n} frames declared, over the limit of ${MAXF}`);if(n<1)bad('no frames');const fr=[];
+ const MINL=Math.ceil((16+8+NT*9+8+8+8)/8);
+ for(let k=0;k<n;k++){const w=`frame ${k+1} of ${n}`;
+  if(pos+2>end)bad(`${w}: the file ends earlier than expected`);const L=by[pos]<<8|by[pos+1];pos+=2;
+  if(L<MINL||L>4096)bad(`${w}: code length ${L} bytes, out of range (${MINL}–4096)`);if(pos+L>end)bad(`${w}: truncated code`);
+  const code=by.slice(pos,pos+L);pos+=L;let vals=null;
+  if(v2){if(pos+2>end)bad(`${w}: the file ends before the values`);const nv=by[pos]<<8|by[pos+1];pos+=2;if(nv!==NT*8)bad(`${w}: ${nv} bytes of values instead of ${NT*8} (${NT} 64-bit values)`);if(pos+nv>end)bad(`${w}: truncated values`);vals=by.slice(pos,pos+nv);pos+=nv}
+  if(pos+32>end)bad(`${w}: missing fingerprint`);const h=by.slice(pos,pos+32);pos+=32;
+  fr.push({code,vals,ok:eqB(await shaB(vals?new Uint8Array([...code,...vals]):code),h),hash:hex(h).replace(/ /g,'')})}
+ if(pos!==end)bad(`${end-pos} extra bytes after the last frame`);
+ return {fr,okAll}}
+// checked decoding: the structure of the code must add up exactly
+function decodeChk(by,w){const X=decode(by),bits=16+8+X.P.length*9+8+8+Object.keys(X.T).length*24+8+X.EV.length*48,bad=m=>{throw new Error(`malformed file: ${w}: ${m}`)};
+ if(X.P.length!==NT)bad(`${X.P.length} parameters instead of ${NT}`);if(Math.ceil(bits/8)!==by.length)bad(`the code has ${by.length} bytes, its structure requires ${Math.ceil(bits/8)}`);
+ for(const i in X.T)if(+i>=NT)bad(`alarm on a non-existent parameter (${i})`);
+ for(const e of X.EV){if(e.p>=NP||e.i>=NT||!EVN[e.code]||e.c>e.of)bad('invalid autonomous decision')}
+ if(X.P.some(p=>!p.L))bad('invalid level');return X}
+let RX=null;
+function rxLoad(R){const n=R.fr.length,X0=R.fr.map((x,k)=>x.ok?decodeChk(x.code,`frame ${k+1} of ${n}`):null),T=[],G=[],byT={};let lastT=-1,lastG=null;
+ X0.forEach((X,k)=>{if(X){if(X.t<=lastT)throw new Error(`malformed file: frame ${k+1}: time T+${X.t} h not after the previous one`);lastT=X.t;lastG=X;byT[X.t]=k}T[k]=X?X.t:(k?T[k-1]+1:0);G[k]=lastG});
+ if(!X0.some(X=>X))throw new Error('no verified frame: the log cannot be used');
+ return {R,X0,T,G,byT,maxT:Math.max(...T)}}
+function withRx(L,fn){const keep={...FC};const clr=()=>{for(const k in FC)delete FC[k];for(const k in EVC)delete EVC[k]};clr();
+ try{let last=null;for(let t=0;t<=L.maxT;t++){if(L.byT[t]!==undefined)last=L.X0[L.byT[t]];FC[t]=last}return fn()}finally{clr();Object.assign(FC,keep)}}
+function rxWorst(X){let hp=-1,hw=null;for(let p=0;p<NP;p++){const w=pageSum(X,p);if(w&&(!hw||RANK[w.L]>RANK[hw.L]||(RANK[w.L]===RANK[hw.L]&&w.hrs<hw.hrs))){hw=w;hp=p}}return {hp,hw}}
+const G_TXT={doubt:'doubt',checking:'doubt, being checked',invalid:'invalid instrument'};
+function rxTable(L,k){const x=L.R.fr[k],X=L.X0[k];let h='<tr><th></th><th>Parameter</th><th>Value</th><th>Ref.</th><th>B1</th><th>B2</th><th>Status</th><th>Time to no return</th><th>Value at no return</th></tr>';
+ for(let p=0;p<NP;p++){h+=`<tr class="area"><td colspan="9" style="background:#E8ECEE">${PAGES[p].name}${X.safe[p]?' · in safe mode':''}</td></tr>`;
+  PAGES[p].areas.forEach((A,a)=>{h+=`<tr class="area"><td colspan="9">${LET[a]} · ${A[0]}</td></tr>`;
+   for(let r=0;r<NR;r++){const i=id(p,a,r),q=PAR(i),I=info(X,i),Lv=I.L;
+    const val=x.vals?`${fmt(decVal(x.vals,i),q.d)} ${q.u}`:'not transmitted';
+    const st=Lv==='g'?G_TXT[I.t]:LN[Lv],tt=Lv==='v'?'—':(Lv==='g'?`${G_TXT[I.t]}, ${I.val}`:(X.safe[p]&&Lv!=='r'?'stopped':I.t)),nr=Lv==='v'||Lv==='g'?'—':I.val;
+    h+=`<tr><td class="n lv-${Lv}">${LET[a]}${r+1}</td><td class="lv-${Lv}">${q.n}</td><td class="n lv-${Lv}">${val}</td><td class="n">${fmt(q.ref,q.d)}</td><td class="n">±${fmt(q.b1,q.d)}</td><td class="n">±${fmt(q.b2,q.d)}</td><td class="lv-${Lv}">${st}</td><td class="n">${tt}</td><td class="n">${nr}</td></tr>`}})}
+ return h}
+function rxSection(L,k){const x=L.R.fr[k];
+ if(!x.ok){const g=L.G[k],f=L.T[k];return {f,st:'NOT VERIFIED',ok:false,len:x.code.length+(x.vals?x.vals.length:0),worst:'v',html:`<section class="fr" id="f${f+1}"><h2>Frame ${k+1} · time not verified</h2><div style="border:3px solid #A0102A;border-radius:8px;padding:14px;margin:8px 0;background:#FBEAEC;color:#A0102A;font-weight:700;font-size:16px">FRAME NOT VERIFIED. The SHA-256 fingerprint does not match: the frame has been altered or damaged. Figure, states, decisions and values are neither shown nor used, because they are not reliable.${g?` The last verified frame is T+${g.t} h.`:''}</div><p class="fh">Frame received: code ${x.code.length} bytes${x.vals?` + values ${x.vals.length} bytes`:''} · fingerprint received: <code>${x.hash}</code></p></section>`}}
+ const f=L.X0[k].t,X=frameD(f);
+ const figs=[-1,0,1,2,3].map(p=>svgWrap(figSVG(f,p,Infinity)));const {hp,hw}=rxWorst(X);
+ const hot=hp>=0&&RANK[hw.L]>=RANK.a?`<h3 style="font-size:15px;margin:10px 0 0">Highlighted page, at full size: ${esc(PAGES[hp].name)} (${LN[hw.L]})</h3>${svgWrap(figSVG(f,hp,Infinity),true)}`:'';
+ const dec=X.EV.map(e=>esc(`T+${e.t} h ${PAGES[e.p].name}, ${EVN[e.code]}, ${coord(e.i)}, coherence ${e.c} of ${e.of}`)).join('; ');
+ const rows=[];for(let i=0;i<NT;i++){if(X.P[i].L==='v')continue;const I=info(X,i);rows.push(`<tr><td>${esc(coord(i))}</td><td>${esc(PAR(i).n)}</td><td class="lv-${I.L}">${LN[I.L]}</td><td>${esc(I.t)}</td><td class="n">${esc(I.val)}</td></tr>`)}
+ const st=stateText(f);
+ return {f,st,ok:x.ok,len:x.code.length+(x.vals?x.vals.length:0),worst:hw?hw.L:'v',html:`<section class="fr" id="f${f+1}"><h2>Frame ${f+1} · T+${f} h</h2><p class="fh">${esc(st)}${dec?' · Decisions: '+dec:''}</p>${figs[0]}${hot}<h3 style="font-size:15px;margin:10px 0 0">Summary of the four pages</h3><div class="pg">${figs.slice(1).join('')}</div>
+<details><summary>Parameters out of range: ${rows.length}</summary><table><tr><th>Cell</th><th>Parameter</th><th>Status</th><th>Time to no return</th><th>Value at no return</th></tr>${rows.join('')}</table></details><details open><summary>Table of values, 144 parameters${x.vals?'':' (exact values not transmitted in this file)'}</summary><table>${rxTable(L,k)}</table></details><p class="fh">Frame received: code ${x.code.length} bytes${x.vals?` + values ${x.vals.length} bytes`:''} · SHA-256: <code>${x.hash}</code></p></section>`}}
+async function rebuildLog(R){const L=rxLoad(R);return withRx(L,()=>{const secs=[],idx=[];let bad=0;
+  for(let k=0;k<R.fr.length;k++){const S=rxSection(L,k);if(!S.ok)bad++;secs.push(S.html);
+   idx.push(`<tr><td><a href="#f${S.f+1}">${k+1}</a></td><td>${S.ok?`T+${S.f} h`:'not verified'}</td><td>${esc(S.st)}</td><td class="n">${S.len}</td><td class="${S.ok?'':'lv-r'}">${S.ok?'verified':'does NOT match'}</td></tr>`)}
+  const doc=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Log rebuilt at the base · mission to Mars</title><style>${LOGCSS}</style></head><body>
+<h1>Log file rebuilt at the base</h1><p class="fh">Rodolfo Berretti, ORCID 0009-0008-3313-1951 · Drawings redone from the coded frames received (9 bits per parameter), with the same rules as on board. Names, values and scenario invented and declared.</p>
+<p class="fh">Fingerprint of the whole file: <b class="${R.okAll?'':'lv-r'}">${R.okAll?'verified':'does NOT match'}</b> · Frames: ${R.fr.length}, with a fingerprint that does not match: ${bad}</p><table><tr><th>No.</th><th>Time</th><th>Status</th><th>Bytes</th><th>Fingerprint</th></tr>${idx.join('')}</table>
+${secs.join('\n')}</body></html>`;
+  return {doc,bad,n:R.fr.length}})}
+// VIEW OF THE RECEIVED LOG, IN THE PAGE
+function rxSnd(k){if(!RX||k<1||!$('snd').checked)return null;const X=RX.X0[k],Y=RX.G[k-1];if(!X||!Y||X.t===Y.t)return null;let b2=0;
+ for(let i=0;i<NT;i++)if(X.P[i].L==='r'&&Y.P[i].L!=='r')b2=1;
+ if(!b2)b2=withRx(RX,()=>COMBOS.some(c=>c.cls===4&&comboState(c,X).st==='vero'&&comboState(c,Y).st!=='vero'))?1:0;
+ if(b2){suona('b2');return 'b2'}return null}
+function rxShow(k,snd){if(!RX)return;k=Math.max(0,Math.min(RX.R.fr.length-1,k));RX.k=k;$('rxsl').value=k;
+ const S=withRx(RX,()=>rxSection(RX,k));if(snd)RX.lastSnd=rxSnd(k);$('rxbody').innerHTML=`<style>#rxbody .fh{font-size:13px;color:var(--muted);margin:4px 0 8px;word-break:break-all}#rxbody table{border-collapse:collapse;width:100%;font-size:13px}#rxbody th,#rxbody td{border-bottom:1px solid var(--line);padding:2px 6px;text-align:left}#rxbody td.n{text-align:right;font-family:var(--m)}#rxbody tr.area td{font-weight:600;background:#F6F8F9}#rxbody summary{font-weight:600;margin:8px 0;cursor:pointer}#rxbody .lv-a{color:#B35F00;font-weight:600}#rxbody .lv-r{color:#A0102A;font-weight:600}#rxbody .lv-g{color:#4A555E;font-weight:600;font-style:italic}#rxbody .pg{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media (max-width:900px){#rxbody .pg{grid-template-columns:1fr}}</style>${S.html.replace(/max-width:760px/g,'max-width:100%').replace(/<text[^>]*>Tap a row[^<]*<\/text>/g,'')}`}
+function rxOpen(R){RX=rxLoad(R);RX.bad=R.fr.filter(x=>!x.ok).length;$('rxsl').max=R.fr.length-1;
+ $('rxstat').innerHTML=`${R.fr.length} frames · fingerprint of the file <b class="${R.okAll?'':'lv-r'}" style="color:${R.okAll?'#3B6D11':'#A0102A'}">${R.okAll?'verified':'does NOT match'}</b>${RX.bad?` · <b style="color:#A0102A">${RX.bad===1?'1 frame NOT verified, blocked':RX.bad+' frames NOT verified, blocked'}</b>`:''}${!R.okAll&&!RX.bad?' · the frames are verified one by one, but the file as a whole is not: the final part is missing or altered':''}`;
+ $('rxview').hidden=false;rxShow(0);$('rxview').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})}
+$('rxsl').addEventListener('input',e=>rxShow(+e.target.value));$('rxprev').addEventListener('click',()=>rxShow(RX.k-1));$('rxnext').addEventListener('click',()=>{if(RX&&RX.k<RX.R.fr.length-1)rxShow(RX.k+1,true)});
+$('rxhot').addEventListener('click',()=>{if(!RX)return;const n=RX.R.fr.length;for(let s=1;s<=n;s++){const k=(RX.k+s)%n;if(!RX.X0[k])continue;const P=RX.X0[k].P,Pp=k>0&&RX.G[k-1]?RX.G[k-1].P:null;if(P.some((p,i)=>p.L==='r'&&(!Pp||Pp[i].L!=='r'))){rxShow(k,true);return}}$('logmsg').textContent='There are no other B2 crossings in the received log.'});
+$('rxclose').addEventListener('click',()=>{$('rxview').hidden=true;$('rxbody').innerHTML=''});
+$('rxsave').addEventListener('click',async()=>{if(!RX)return;const b=$('rxsave');b.disabled=true;try{const B=await rebuildLog(RX.R);await dlFile('mars-log-rebuilt.html',B.doc,'text/html');$('logmsg').textContent='Rebuilt log saved as mars-log-rebuilt.html.'}catch(e){$('logmsg').textContent='Saving failed or was cancelled.'}b.disabled=false});
+async function saveTx(){const b=$('savelog');b.disabled=true;$('logmsg').textContent='Preparing the log file…';
+ try{const T=await buildTx();await dlFile(T.gz?'mars-log.rcap.gz':'mars-log.rcap',T.file,'application/octet-stream');
+  $('logmsg').textContent=`Log file to transmit: ${NF} frames, ${fmt(T.file.length/1024,1)} kB${T.gz?' compressed':''}. At the base it is opened with "Base: open the received log", which checks the fingerprints and redoes all the drawings.`}
+ catch(e){$('logmsg').textContent='Saving failed or cancelled.'}b.disabled=false}
+async function openRx(file){if(file.size>MAXZ){$('logmsg').textContent=`Log not readable: malformed file: file of ${fmt(file.size/1048576,1)} MB, over the 16 MB limit for a compressed file`;return}$('logmsg').textContent='Reading the received log…';
+ try{const R=await readTx(await file.arrayBuffer());rxOpen(R);
+  $('logmsg').textContent=`Received log opened: ${file.name}, ${R.fr.length} frames, fingerprint of the file ${R.okAll?'verified':'does NOT match'}. Browse it below; "Save the rebuilt log" saves it as HTML.`}
+ catch(e){$('logmsg').textContent='Log not readable: '+e.message}}
+$('rxlog').addEventListener('click',()=>$('rxfile').click());$('rxfile').addEventListener('change',e=>{const f=e.target.files[0];if(f)openRx(f);e.target.value=''});
+$('cellmode').addEventListener('change',e=>{CMODE=e.target.value;CIRC=CMODE!=='s';draw()});
+$('save').addEventListener('click',saveFrame);$('savelog').addEventListener('click',saveTx);$('savearch').addEventListener('click',saveLog);
+$('fig').addEventListener('click',e=>{const g=e.target.closest('g[data-p]');if(g){const p=+g.dataset.p;if(queue.includes(p)){queue=queue.filter(x=>x!==p);lock=p}else if(lock!==null&&p!==lock)lock=null;page=p;draw()}});
+$('ack').addEventListener('click',presaVisione);
+$('losschk').addEventListener('change',e=>{LOSS=e.target.checked?50:null;prevR=overB2(cur);draw();if(LOSS!==null&&cur>LOSS&&$('snd').checked)suona('loss')});
+$('snd').addEventListener('change',e=>{if(!e.target.checked)zitto()});
+document.querySelectorAll('button[data-scen]').forEach(b=>b.addEventListener('click',()=>{zitto();$('scen').value=b.dataset.scen;$('scen').dispatchEvent(new Event('change'));document.querySelectorAll('button[data-scen]').forEach(x=>{x.classList.toggle('primary',x===b);x.setAttribute('aria-pressed',x===b?'true':'false')})}));
+$('scen').addEventListener('change',e=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='Play'}setScen(e.target.value);resetLock();ackT=-1;cur=0;page=0;prevR=new Set();$('frame').value=0;draw()});
+$('dec').addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b){if(timer){clearInterval(timer);timer=null;$('play').textContent='Play'}resetLock();cur=+b.dataset.go;page=+b.dataset.pg;prevR=overB2(cur);$('frame').value=cur;draw()}});
+function overB2(f){f=GF(f);const X=frameD(f),s=new Set();for(let i=0;i<NT;i++)if(X.P[i].L==='r')s.add(i);return s}
+// Priority order among several emergencies: 1) severity of the consequence, decided at design time: the irreversible loss of the module
+// (the lander, on which the whole mission depends) before the loss of a robot; 2) time to no return and how much is left to reach it:
+// whoever is already beyond B2 (time zero) before whoever is approaching it, and among these whoever has less time; 3) how far the worst
+// parameter is beyond B2; 4) coherence (parameters of the same area beyond B1); 5) rate of worsening compared with the previous frame.
+// SEVERITY CLASSES, decided at design time for each area, reasoning like someone who above all wants to save himself and get home:
+// 4 loss of the lander (no way home), 3 loss of the link with Earth, 2 loss of a robot, 1 loss of scientific data.
+const CONSEQ=['','loss of scientific data','loss of a robot','loss of the link with Earth','loss of the lander, no way home'];
+const CLS_MOD=[4,4,3,4,1,4],CLS_ROB=[2,2,2,2,1,2];// areas: Energy, Thermal, Communications, Attitude/Navigation, Instruments/Arm, Computing
+const CLS=i=>{const q=PAR(i);return (q.p===0?CLS_MOD:CLS_ROB)[q.a]};
+function prio(p,f){f=GF(f);const X=frameD(f),Y=frameD(Math.max(0,f-1));let mu=-1,mi=-1,tn=Infinity,imp=0;
+ for(let a=0;a<NA;a++)for(let r=0;r<NR;r++){const i=id(p,a,r),P=X.P[i];if(P.L==='r'){tn=0;imp=Math.max(imp,CLS(i));if(P.u>mu){mu=P.u;mi=i}}else if(P.L==='a'&&X.T[i]&&X.T[i].kind==='t')tn=Math.min(tn,X.T[i].h)}
+ if(mi<0)return null;const q=PAR(mi);let coh=0;for(let r=0;r<NR;r++)if(X.P[id(p,q.a,r)].L==='a'||X.P[id(p,q.a,r)].L==='r')coh++;
+ const ver=COMBOS.some(c=>PAR(c.main[0]).p===p&&comboState(c,X).st==='vero')?1:0;
+ return {p,imp,ver,tn,u:mu,coh,grad:X.P[mi].u-Y.P[mi].u}}
+const byPrio=(A,B)=>(B.imp-A.imp)||(B.ver-A.ver)||(A.tn-B.tn)||(B.u-A.u)||(B.coh-A.coh)||(B.grad-A.grad);
+function rankPages(ps,f){return ps.map(p=>prio(p,f)).filter(Boolean).sort(byPrio)}
+function resetLock(){lock=null;queue=[]}
+// a new emergency opens its page only if no page is locked; otherwise it is queued
+// Sound when thresholds are crossed, generated by the browser (no audio file).
+// Two sounds only: 3 high tones when a parameter crosses B2 (or a class 4 no-return combination becomes real);
+// long low tone when the signal is lost. Crossing B1 makes no sound.
+let AC=null;function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();if(AC&&!AC.__ok){try{const b=AC.createBuffer(1,1,22050),q=AC.createBufferSource();q.buffer=b;q.connect(AC.destination);q.start(0);AC.__ok=1}catch(e){}}return AC}
+// sounds never overlap: each starts when the previous one has ended; ATT keeps the active oscillators so they can be stopped
+let LIB=0,ATT=[],ATTESA=0;
+function tono(f,t0,d,base){const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;const s=base+t0;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.35,s+.02);g.gain.setValueAtTime(.35,s+d-.04);g.gain.linearRampToValueAtTime(0,s+d);o.connect(g);g.connect(a.destination);o.start(s);o.stop(s+d+.02);ATT.push(o);o.onended=()=>{ATT=ATT.filter(x=>x!==o)}}
+function suona(tipo){const a=audio();if(!a)return;const base=Math.max(a.currentTime+.03,LIB),S=SUONI[tipo];S.forEach(x=>tono(x[0],x[1],x[2],base));LIB=base+Math.max(...S.map(x=>x[1]+x[2]))+.25}
+function zitto(){ATT.forEach(o=>{try{o.stop()}catch(e){}});ATT=[];LIB=0}
+const SUONI={b1:[[440,0,.25]],b2:[[880,0,.2],[880,.3,.2],[880,.6,.2]],c4:[[880,0,.2],[880,.3,.2],[880,.6,.2]],loss:[[220,0,5]]};
+// "Listen" keys: pressed plays the signal; pressed again while sounding stops it
+document.querySelectorAll('button[data-snd]').forEach(b=>b.addEventListener('click',()=>{if(ATT.length){zitto();return}suona(b.dataset.snd)}));
+let lastSnd=null;
+function suonoSoglie(k){if(k<1)return null;const f0=GF(k-1),f1=GF(k);let tipo=null;
+ if(LOSS!==null&&f1!==k&&f0===k-1)tipo='loss';
+ else if(f1!==f0){const X=frameD(f1),Y=frameD(f0);let b1=0,b2=0,c4=0;
+  for(let i=0;i<NT;i++){const L=X.P[i].L,M=Y.P[i].L;if(L==='r'&&M!=='r'){b2=1;if(CLS(i)===4)c4=1}else if(L==='a'&&M==='v')b1=1}
+  if(COMBOS.some(c=>c.cls===4&&comboState(c,X).st==='vero'&&comboState(c,Y).st!=='vero'))c4=1;
+  tipo=(c4||b2)?'b2':null}
+ if(tipo&&$('snd').checked){suona(tipo);if(tipo==='b2')ATTESA=Math.max(...SUONI.b2.map(x=>x[1]+x[2]))}lastSnd=tipo?{k,tipo}:lastSnd;return tipo}
+function step(k){cur=k;const now=overB2(cur);suonoSoglie(k);
+ if($('auto').checked){const np=[...new Set([...now].filter(i=>!prevR.has(i)).map(i=>PAR(i).p))].filter(p=>p!==lock&&!queue.includes(p));
+  if(np.length){const rk=rankPages(np,cur);
+   // a more severe emergency takes the screen at once; the open one goes back to the queue. The others are queued.
+   if(lock!==null&&rk.length&&rk[0].imp>((prio(lock,cur)||{imp:0}).imp)){queue.push(lock);lock=null}
+   if(lock===null){page=rk[0].p;lock=page;rk.slice(1).forEach(x=>queue.push(x.p))}else rk.forEach(x=>queue.push(x.p));
+   queue=rankPages(queue,cur).map(x=>x.p)}}
+ prevR=now;$('frame').value=cur;draw()}
+// "Acknowledge": unlocks and moves to the next queued emergency
+function presaVisione(){zitto();if(lock===null)return;lock=null;queue=rankPages(queue,cur).map(x=>x.p);if(queue.length){page=queue.shift();lock=page}draw()}
+$('frame').max=NF-1;$('frame').oninput=e=>{const v=+e.target.value;resetLock();prevR=overB2(Math.max(0,v-1));step(v)};
+$('play').onclick=()=>{audio();if(timer){clearInterval(timer);timer=null;$('play').textContent='Play';zitto();return}
+ if(cur>=NF-1){cur=0;page=0;prevR=new Set();ackT=-1;resetLock()}$('play').textContent='Pause';const tick=()=>{if(cur>=NF-1){timer=null;$('play').textContent='Play';return}ATTESA=0;step(cur+1);timer=setTimeout(tick,300+Math.round(ATTESA*1000))};timer=setTimeout(tick,300)};
+// for automatic tests
+window.__marte={decodeChk,rxSection:(L,k)=>withRx(L,()=>rxSection(L,k)),rxSnd,getRX:()=>RX,recvLine,saveFrame,tableHTML,rxTable,rxLoad,withRx,valAt,rxOpen,rxShow,buildTx,readTx,rebuildLog,figSVG,setScen,CHECK,NF,NT,SAFE,encode,decode,frameD,levAt,stU,buildLog,GROUPS,coherence,PAR,rankPages,step,presaVisione,resetLock,st:()=>({lock,queue:[...queue],page,cur})};
+prevR=overB2(cur);$('frame').value=cur;draw();
+}
+</script></body></html>

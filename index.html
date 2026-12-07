@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geometria variabile per file di log · Variable geometry for log files</title>
+<meta name="description" content="Software dimostrativo di Rodolfo Berretti: caselle a cerchi divise in tre aree (B1, B2, oltre B2) e file di log compatto da trasmettere alla base.">
+<meta name="author" content="Rodolfo Berretti, ORCID 0009-0008-3313-1951">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+:root{--bg:#F1F4F5;--panel:#fff;--ink:#18232C;--muted:#5D6B75;--line:#C9D1D6;--accent:#1F2A33}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 18px 40px}
+h1{font-size:26px;line-height:1.2;margin:0 0 6px}
+h2{font-size:19px;margin:0 0 10px}
+p{margin:0 0 10px}
+.sub{color:var(--muted);font-size:14px}
+.lang{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:22px}
+@media (max-width:760px){.lang{grid-template-columns:1fr}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+a.app{display:block;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0;color:var(--ink);text-decoration:none}
+a.app:hover,a.app:focus-visible{border-color:var(--accent);outline:none;box-shadow:0 0 0 2px var(--accent) inset}
+a.app b{display:block;font-size:16px}
+a.app span{display:block;font-size:14px;color:var(--muted);margin-top:2px}
+.doi{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px;word-break:break-all}
+footer{margin-top:22px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<h1>Una geometria variabile per la rappresentazione intuitiva, leggibile e fedele dei file di log di sistemi complessi: droni, navi, sottomarini, navette spaziali · <span lang="en">A variable geometry for an intuitive, readable and faithful representation of the log files of complex systems: drones, ships, submarines, spacecraft</span></h1>
+<p style="font-size:17px;font-weight:600;margin:6px 0 8px">Griglia a cerchi e file di log compatto, per ogni mezzo complesso: droni, navi, sottomarini, navette spaziali e robot planetari, con un'adeguata progettazione matematica per ciascun mezzo. · <span lang="en">Circle grid and compact log file, for any complex craft: drones, ships, submarines, spacecraft and planetary robots, with a suitable mathematical design for each craft.</span></p>
+<p class="sub">Rodolfo Berretti · ORCID <a href="https://orcid.org/0009-0008-3313-1951">0009-0008-3313-1951</a> · Versione / Version 1.0, 7 dicembre / December 2026</p>
+<p class="sub">Architettura dimostrativa su dati simulati: Marte è il banco di prova. Non è un sistema certificato per missioni spaziali. · <span lang="en">A demonstration architecture on simulated data: Mars is the test bench. Not a system certified for space missions.</span></p>
+
+<div class="lang">
+<section lang="it">
+<h2>Italiano</h2>
+<p>Ogni casella è un cerchio diviso in tre aree: <b>verde</b> entro B1, <b>arancione</b> fino a B2, <b>rosso</b> oltre B2. Il nome di ogni parametro sta sulla sua casella. Il file di log da trasmettere porta i fotogrammi codificati e i valori esatti: 61 fotogrammi in circa 7–8 kB invece di circa 15 MB. La base controlla le impronte SHA-256, rifà i disegni e la tabella dei valori, uguale cifra per cifra a quella di bordo. Si apre nel browser, senza installare nulla.</p>
+<a class="app" href="it.html"><b>Spedizione su Marte: griglia a cerchi, alert sonori e file di log compatto</b><span>Un modulo di discesa e tre robot, 144 parametri in 4 pagine. Scenario A e scenario B, con i due alert sonori. Nomi, valori e scenari inventati e dichiarati.</span></a>
+<a class="app" href="https://github.com/rodolfoberretti-hub/log-grafici-cerchi#readme"><b>Guida</b><span>Come si leggono i cerchi, il file di log da trasmettere e la ricostruzione alla base, licenza e citazione.</span></a>
+<p class="sub">Pubblicazione: <a class="doi" href="https://doi.org/10.5281/zenodo.24476255">10.5281/zenodo.24476255</a></p>
+</section>
+
+<section lang="en">
+<h2>English</h2>
+<p>Each cell is a circle divided into three zones: <b>green</b> within B1, <b>orange</b> up to B2, <b>red</b> beyond B2. Each parameter's name sits on its cell. The log file to transmit carries the coded frames and the exact values: 61 frames in about 7–8 kB instead of about 15 MB. The base checks the SHA-256 fingerprints and rebuilds the figures and the table of values, digit for digit. It opens in the browser, with nothing to install.</p>
+<a class="app" href="en.html"><b>Mission to Mars: circle grid, sound alerts and compact log file</b><span>A descent module and three robots, 144 parameters on 4 pages. Invented and declared names, values and scenarios.</span></a>
+<a class="app" href="https://github.com/rodolfoberretti-hub/log-grafici-cerchi/blob/main/README_EN.md"><b>Guide</b><span>How to read the circles, the log file to transmit and the rebuild at the base, licence and citation.</span></a>
+<p class="sub">Publication: <a class="doi" href="https://doi.org/10.5281/zenodo.24477890">10.5281/zenodo.24477890</a></p>
+</section>
+</div>
+
+<section style="margin-top:18px">
+<h2>Lavori precedenti · Earlier work</h2>
+<a class="app" href="https://rodolfoberretti-hub.github.io/alert-sonori-log-grafici/"><b>Alert sonori nei file di log grafici · Sound alerts in graphic log files</b><span>La versione con le strisce e gli alert sonori · The version with strips and sound alerts.</span></a>
+<a class="app" href="https://rodolfoberretti-hub.github.io/griglia-di-controllo/"><b>Griglia di controllo · Control grid</b><span>Le demo della pubblicazione senza alert sonori · The demos of the publication without sound alerts.</span></a>
+</section>
+
+<footer>
+<p>Schema circolare / Circular scheme: italiano <a class="doi" href="https://doi.org/10.5281/zenodo.24398663">10.5281/zenodo.24398663</a>; English <a class="doi" href="https://doi.org/10.5281/zenodo.24399196">10.5281/zenodo.24399196</a> · Brevetto / Patent 1183052: <a class="doi" href="https://doi.org/10.5281/zenodo.18519910">10.5281/zenodo.18519910</a></p>
+<p>Licenza / Licence: metodo, schemi e documentazione CC BY 4.0, con obbligo di citare l'autore; codice MIT · method, layouts and documentation CC BY 4.0, author credit required; code MIT. <a href="https://github.com/rodolfoberretti-hub/log-grafici-cerchi">Repository GitHub</a></p>
+<p>Metodo e idee di Rodolfo Berretti; disegno grafico, codice e calcoli sviluppati con l'assistenza di Claude (Anthropic) e verificati · Method and ideas by Rodolfo Berretti; graphic design, code and calculations developed with the assistance of Claude (Anthropic) and verified.</p>
+</footer>
+</main>
+</body>
+</html>

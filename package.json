@@ -1,0 +1,16 @@
+{
+  "name": "verifiche-log-grafici-cerchi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Verifiche automatiche della demo di Rodolfo Berretti: griglia a cerchi e file di log compatto",
+  "author": "Rodolfo Berretti (ORCID 0009-0008-3313-1951)",
+  "license": "MIT",
+  "scripts": {
+    "postinstall": "playwright install chromium",
+    "test": "node verifiche.js",
+    "azioni": "node azioni_casuali.js 3000"
+  },
+  "dependencies": {
+    "playwright": "^1.40.0"
+  }
+}

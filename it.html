@@ -1,0 +1,618 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geometria variabile per file di log · Marte</title>
+<meta name="description" content="Software dimostrativo del metodo di Rodolfo Berretti: caselle a cerchi divisi in tre aree (entro B1, fino a B2, oltre B2), alert sonori e file di log compatto da trasmettere alla base.">
+<meta name="author" content="Rodolfo Berretti, ORCID 0009-0008-3313-1951">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+<style>
+/* Software dimostrativo: figura (fascia di sintesi e griglia della pagina aperta), tabella dei valori, barre convenzionali */
+:root{--bg:#F1F4F5;--panel:#fff;--ink:#18232C;--muted:#5D6B75;--line:#C9D1D6;--hatch:#E8ECEE;--ok:#3B6D11;--warn:#F28500;--bad:#D9403E;
+--f:"IBM Plex Sans",system-ui,sans-serif;--m:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:15px;line-height:1.5}
+main{max-width:1060px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:0 0 4px;font-weight:600;line-height:1.25}h2{font-size:17px;margin:0 0 8px;font-weight:600}
+.sub{color:var(--muted);margin:0 0 12px;font-size:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 14px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+button,select{font:inherit;font-size:14px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;min-height:36px}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+input[type=range]{flex:1;min-width:160px}
+.readout{font-family:var(--m);font-size:13px;color:var(--muted)}
+.state{font-weight:600;margin:6px 0 0}
+#logmsg{font-size:13px;color:var(--muted);margin:4px 0 0}
+svg{width:100%;height:auto;display:block}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px}
+td.n{font-family:var(--m);text-align:right;white-space:nowrap}
+tr.area td{font-weight:600;background:#F6F8F9}
+.tw{overflow-x:auto}
+.lv-a{color:#B35F00;font-weight:600}.lv-r{color:#A0102A;font-weight:600}.lv-g{color:#4A555E;font-weight:600;font-style:italic}
+ul{margin:4px 0;padding-left:20px}li{margin:2px 0}
+.glg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin-top:8px}
+.glg i{display:inline-block;width:16px;height:12px;vertical-align:middle;margin-right:5px;border:1px solid #9AA6AE}
+.bgrp h3{font-size:13px;margin:10px 0 4px;font-weight:600}
+.brow{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(90px,1.2fr) 92px 74px 92px;align-items:center;gap:8px;font-size:12.5px;line-height:1.25;padding:3px 0;border-bottom:1px solid var(--line)}
+.brow.hd{color:var(--muted);font-size:11.5px;font-weight:600}
+.brow .bn{color:var(--muted);font-family:var(--m)}
+.btrack{position:relative;height:12px;background:var(--hatch);border-radius:2px}
+.bfill{position:absolute;top:0;bottom:0;left:0;border-radius:2px}
+.btick{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px}
+.bval{text-align:right;font-family:var(--m);white-space:nowrap}
+@media (max-width:640px){.brow{grid-template-columns:30px minmax(0,1fr) 80px 70px;}.brow .c5,.brow .c6{display:none}}
+</style></head><body><main>
+<h1>Una geometria variabile per la rappresentazione intuitiva, leggibile e fedele dei file di log di sistemi complessi: droni, navi, sottomarini, navette spaziali</h1>
+<p style="margin:0 0 8px;font-size:16px;font-weight:600;color:#1F2A33">Griglia a cerchi e file di log compatto, per ogni mezzo complesso: droni, navi, sottomarini, navette spaziali e robot planetari, con un'adeguata progettazione matematica per ciascun mezzo.</p>
+<p style="margin:0 0 6px;font-weight:600">Esempio applicativo, spedizione su Marte: caselle a cerchi (entro B1, fino a B2, oltre B2), alert sonori, decisioni autonome e file di log da trasmettere</p>
+<p class="sub">Rodolfo Berretti · ORCID 0009-0008-3313-1951 · Software dimostrativo. Un modulo di discesa e tre robot, 144 parametri in 4 pagine da 6 aree × 6 parametri. Il ritardo del segnale fra Marte e Terra va da circa 3 a oltre 20 minuti di sola andata: i robot decidono da soli, la base a terra verifica. A ogni contatto il primo messaggio è il fotogramma codificato, di poche centinaia di byte; a terra si decodifica e si ridisegna la griglia. <b>Nomi, valori e scenario sono inventati e dichiarati</b>, solo per provare il metodo. Come a terra, la simulazione parte da T+0 e i fotogrammi arrivano uno alla volta: premere «Avvia».</p>
+<div class="panel">
+ <div class="ctrl" style="padding-bottom:10px;border-bottom:1px solid var(--line)">
+  <b style="font-size:15px">Scenario:</b>
+  <button type="button" data-scen="A" class="primary" aria-pressed="true" style="white-space:normal;text-align:left">A · ruote del Robot 2 e collegamento del modulo</button>
+  <button type="button" data-scen="B" aria-pressed="false" style="white-space:normal;text-align:left">B · tempesta di polvere, energia del modulo (classe 4)</button>
+ </div>
+ <div class="ctrl">
+  <button id="play" class="primary" type="button">Avvia</button>
+  <input id="frame" type="range" min="0" value="0" aria-label="Fotogramma">
+  <label style="font-size:14px"><input id="auto" type="checkbox" checked> Apri da sola la pagina con un parametro oltre B2</label>
+  <label style="font-size:14px">Caselle <select id="cellmode" aria-label="Forma delle caselle"><option value="cn" selected>cerchi con i nomi</option><option value="cs">cerchi</option><option value="s">strisce</option></select></label>
+  <button id="ack" type="button" disabled>Presa visione</button>
+  <label style="font-size:14px" title="3 toni acuti: un parametro supera B2. Tono lungo grave: perdita del segnale."><input id="snd" type="checkbox" checked> Suono</label>
+  <span style="font-size:13px;color:var(--muted)">Ascolta:</span>
+  <button type="button" data-snd="b2" title="Un parametro supera B2">3 toni · superamento B2</button>
+  <button type="button" data-snd="loss" title="Perdita del segnale">tono lungo · perdita del segnale</button>
+ </div>
+ <div id="queue" style="display:none"></div>
+ <div id="loss" style="display:none"></div>
+ <div class="ctrl">
+  <button id="save" type="button">Salva fotogramma</button>
+  <button id="savelog" type="button" class="primary">Memorizza il file di log da trasmettere</button>
+  <button id="rxlog" type="button">Base: apri il log ricevuto</button><input id="rxfile" type="file" accept=".rcap,.gz,application/gzip,application/octet-stream" hidden>
+  <button id="savearch" type="button">Archivio completo di bordo (HTML)</button>
+  <label style="font-size:14px"><input id="losschk" type="checkbox"> Perdita del segnale a T+50 h, senza ripristino</label>
+  <select id="scen" aria-label="Scenario" hidden><option value="A">Scenario A: ruote del Robot 2 e collegamento del modulo</option><option value="B">Scenario B: tempesta di polvere, energia del modulo (classe 4)</option></select>
+  <span class="readout" id="readout"></span>
+ </div>
+ <p id="logmsg"></p>
+ <div id="rxview" hidden style="border:2px solid var(--ink);border-radius:10px;padding:12px;margin:0 0 12px;background:#fff">
+  <div class="ctrl" style="margin-bottom:6px"><b style="font-size:16px">Log ricevuto alla base</b><span id="rxstat" style="font-size:14px"></span></div>
+  <div class="ctrl"><button id="rxprev" type="button" aria-label="Fotogramma precedente">◀</button><input id="rxsl" type="range" min="0" value="0" style="flex:1;min-width:160px" aria-label="Fotogramma del log ricevuto"><button id="rxnext" type="button" aria-label="Fotogramma successivo">▶</button><button id="rxhot" type="button">Prossimo oltre B2</button><button id="rxsave" type="button">Salva il log ricostruito (HTML)</button><button id="rxclose" type="button">Chiudi</button></div>
+  <div id="rxbody"></div>
+ </div>
+ <p class="state" id="state"></p>
+ <div id="dec" style="font-size:14px;margin:4px 0 8px"></div>
+ <svg id="fig" viewBox="0 0 1000 1000" role="img" aria-label="Fascia di sintesi della spedizione e griglia della pagina aperta, ridisegnate dal fotogramma ricevuto"></svg>
+ <div class="glg"><span><i style="background:#D4EDBC"></i>entro B0</span><span><i style="background:#5BAA3C"></i>fino a B1</span><span><i style="background:#FFB45A"></i>fino a B2</span><span><i style="background:#A0102A"></i>oltre B2</span><span><i style="background:repeating-linear-gradient(45deg,#B8C0C6 0 6px,#E3E7EA 6px 9px)"></i>misura incerta o strumento non valido (dubbio)</span><span>Cerchi: disco interno = entro B1 (verde), primo anello = fino a B2 (arancione), anello esterno = oltre B2 (rosso); il colore riempie le zone fino a quella raggiunta. Pallino nero (bianco nel cerchio rosso) = valore: a sinistra del centro cala, a destra cresce.</span></div>
+</div>
+<div class="panel"><h2 id="ctitle">Combinazioni di non ritorno</h2><p class="sub" style="margin:0 0 6px">Tabella di progetto, identica a bordo e a terra: per ogni conseguenza grave il numero minimo di parametri vitali e lo stato richiesto. Guardandola si sa se il non ritorno è vero (combinazione completa) o non confermato (solo il parametro principale oltre B2: probabile sensore). La base a terra non è nella navetta, ma vorrebbe esserci: le combinazioni sono pensate e verificate in progettazione mettendosi al posto di chi è a bordo e vuole salvarsi e tornare a casa, perché la base sappia quello che saprebbe lui.</p><div class="tw"><table id="ctab"></table></div></div>
+<div class="panel"><h2 id="ttitle">Tabella dei valori</h2><p class="sub" style="margin:0 0 6px">Valori di bordo della pagina aperta, con le coordinate della griglia: figura, tabella e orario viaggiano insieme e formano il file di log.</p><div class="tw"><table id="tab"></table></div></div>
+<div class="panel"><h2>La stessa pagina a barre</h2><p class="sub" style="margin:0 0 6px">Per il confronto: gli stessi parametri dello stesso fotogramma, come barre convenzionali, ciascuna sulla propria scala (tacca verde = riferimento, arancioni = B1, rosse = B2), con le stesse colonne di tempo e valore al non ritorno della griglia. Qui il problema va cercato leggendo barra per barra.</p><div id="bars"></div></div>
+<div class="panel"><h2>Il fotogramma trasmesso</h2><div class="tw"><table id="pkt"></table></div><p class="sub" style="margin-top:8px;word-break:break-all" id="hex"></p><p class="sub" id="chk"></p></div>
+<div class="panel"><h2>Misure su uno schermo di 14,1 pollici in verticale (21,5 × 28,6 cm), occhi a 50 cm</h2><div class="tw"><table id="meas"></table></div><p class="sub" style="margin-top:8px">Le norme di ergonomia chiedono di solito almeno 16′ per le lettere, meglio 20′.</p></div>
+<div class="panel"><h2>Regole di questa dimostrazione</h2><ul>
+<li><b>Stessa matematica a bordo e a terra.</b> Riferimenti, soglie (B0 = metà di B1, B1, B2), gruppi di coerenza e regole di sicurezza sono decisi in progettazione e caricati sui robot. Il calcolo è deterministico, accanto all'intelligenza artificiale che guida i robot: la stessa misura dà sempre la stessa figura. <b>Conoscenza dei sensori:</b> questa matematica va progettata a partire dal comportamento noto di ogni sensore, cioè se il suo rumore è frequente, raro o compare solo in certe situazioni (all'immersione, con la polvere, al freddo, durante una manovra). Da lì dipendono B0, il tempo minimo per cui un parametro deve muoversi prima di essere considerato in movimento, i gruppi di coerenza e lo strumento alternativo di conferma. Un sensore rumoroso trattato come affidabile genera falsi dubbi; un sensore affidabile trattato come rumoroso nasconde un guasto reale.</li>
+<li><b>Caselle a cerchi.</b> In alternativa alle strisce, ogni casella ha tre zone concentriche: il disco interno corrisponde a B1, il primo anello a B2, l'anello esterno all'oltre B2. Quando il parametro supera un limite, il colore del suo livello riempie tutte le zone fino a quella raggiunta: verde il disco (verde chiaro se entro B0), arancione disco e primo anello, rosso tutto il cerchio. Colore e suono arrivano insieme: il cerchio diventa tutto rosso nell'istante in cui suonano i 3 toni. Il pallino nero (bianco quando il cerchio è tutto rosso) indica il valore: dista dal centro quanto lo scostamento (B1 sul bordo del disco, B2 sul bordo del primo anello) e sta a sinistra se il valore cala, a destra se cresce; una piccola croce sottile segna il centro del cerchio, così non si confonde con il pallino. Il cerchio sta al centro della casella; sotto, a tutta larghezza, il tempo al non ritorno e il valore al non ritorno, così le scritte restano sopra i 16′ richiesti dalle norme di ergonomia (18′ e 17′ sullo schermo da 14,1 pollici). <b>Nomi nelle caselle.</b> In ogni pagina dedicata il nome del parametro sta sopra la sua casella, in orizzontale (16′; se è lungo va su due righe), e la coordinata (A1, D2…) sta nell'angolo della casella; le aree funzionali sono scritte in verticale, in grassetto, a sinistra di ogni riga (18 px, circa 19′), con la lettera in alto e una barra del colore del parametro peggiore dell'area. Così non serve più l'elenco dei nomi sopra la griglia e la pagina scende da 27,8 a 23,1 cm su 28,6. Il selettore «Caselle» riporta ai cerchi senza nomi e alle strisce, solo per il confronto.</li>
+<li><b>Griglia.</b> Una riga per area funzionale, una colonna per parametro; coordinate da battaglia navale (lettera dell'area, numero del parametro; si saltano la B, perché B0, B1 e B2 sono le soglie, e la I, che si confonde con l'1). Nella versione a strisce, che il selettore «Caselle» tiene per il confronto, ogni casella ha sei strisce attorno alla linea centrale R: a sinistra il valore cala, a destra cresce, fino a B0, B1 e B2. Colori: verde chiaro entro B0, verde prato fino a B1, arancione chiaro fino a B2, rosso carminio oltre B2; doppia freccia bianca quando lo scostamento è almeno il doppio di B2. Nella casella: tempo al non ritorno (≈, è una stima) e valore al non ritorno.</li>
+<li><b>Stato grigio, dubbio.</b> Ogni parametro che può scatenare uno scenario appartiene a un gruppo di parametri fisicamente legati, con il verso atteso di ciascuno. Se un parametro supera B1 ma nessun altro del suo gruppo si muove oltre B0 nel verso atteso, la misura è incerta: la casella diventa grigia a righe con «dubbio» e la coerenza (per esempio 1 su 3), e il parametro non può far scattare decisioni. <b>Il sensore sotto osservazione va controllato:</b> il robot avvia da solo la verifica, confrontandolo con lo strumento alternativo di conferma previsto in progettazione (un sensore critico è ridondante per obbligo: il confronto con il sensore ridondante è immediato e il dubbio si risolve senza lasciare un intervallo scoperto; qui si chiude al fotogramma successivo, dopo 1 h. Una verifica più lunga riguarda solo strumenti non critici, che non possono far scattare decisioni di sicurezza. Chi progetta conosce in anticipo i pericoli del dominio e si tutela prima: per ogni sensore o componente critico prevede la ridondanza e il bypass, che permette di escludere il sensore non valido senza interrompere il funzionamento. Lo strumento di conferma si sceglie dalla scheda del sensore). Se lo strumento alternativo resta entro B1 dal riferimento, il sensore è non valido ed è escluso (casella grigia «non valido»); se conferma lo scostamento, l'anomalia è reale e il parametro torna al suo colore. Avvio ed esito della verifica sono decisioni autonome registrate nel fotogramma, con ora e coerenza. Lo stesso grigio vale per uno strumento dichiarato non valido dall'autodiagnosi. Quando invece tutto il gruppo si muove (per esempio coerenza 3 su 3) il guasto è reale.</li>
+<li><b>Fascia di sintesi e pagine.</b> Il primo tasto «Variazioni» apre la tabella dei parametri oltre B1, dei dubbi e delle decisioni, con il numero di variazioni delle ultime 6 ore e il bordo che lampeggia finché la tabella non è stata vista; poi una casella per il modulo e per ogni robot, con il colore del parametro peggiore, la sua coordinata e il tempo al non ritorno più breve. La pagina che porta un parametro oltre B2 si apre da sola.</li>
+<li><b>Emergenze simultanee.</b> Quando più sistemi superano B2 a breve distanza, si apre la pagina della prima emergenza arrivata e la pagina resta ferma, così un secondo allarme non porta via lo schermo mentre l'operatore legge; il tasto «Presa visione» si accende. Un'emergenza di gravità maggiore prende invece subito lo schermo e quella aperta torna in coda: la perdita della navetta non aspetta dietro quella di un robot. Le altre emergenze vanno in coda, ordinate per priorità: la più urgente è la prossima ad aprirsi. Nella fascia la casella in coda ha un bordo bianco tratteggiato, il bordo esterno lampeggiante e la scritta «in coda»; subito sotto i comandi una riga rossa dice quale emergenza è aperta e quali aspettano, e il tasto diventa rosso con il numero in coda. «Presa visione», o un tocco sulla casella in coda, passa all'emergenza successiva. Ordine di priorità: 1) gravità della conseguenza, decisa in progettazione per ogni area ragionando come chi vuole prima di tutto salvarsi e tornare a casa: 4) perdita della navetta, cioè nessun ritorno a casa (energia, termico, assetto e struttura, calcolo del modulo); 3) perdita del collegamento con la Terra (comunicazioni del modulo); 2) perdita di un robot; 1) perdita di dati scientifici (strumenti). Conta la classe più alta fra i parametri oltre B2, e la riga della coda la scrive accanto a ogni sistema; 2) tempo al non ritorno e quanto manca a raggiungerlo: chi è già oltre B2 prima di chi ci sta arrivando, e fra questi chi ha meno tempo; 3) quanto il parametro peggiore è oltre B2; 4) coerenza, cioè quanti parametri della stessa area sono oltre B1; 5) velocità di peggioramento rispetto al fotogramma precedente.</li>
+<li><b>Combinazioni di non ritorno e perdita del segnale.</b> Su una navetta o un robot può succedere qualunque cosa, anche l'interruzione improvvisa del segnale senza ripristino. Per questo i parametri vitali, nel numero minimo necessario, e le loro combinazioni previste sono scritti in progettazione nella tabella delle combinazioni di non ritorno, uguale a bordo e a terra: guardandola si sa se il non ritorno è vero (combinazione completa) o non confermato (manca la conferma dei compagni: probabile sensore). La riga delle emergenze scrive il verdetto accanto a ogni sistema, e una combinazione confermata ha precedenza su una non confermata della stessa classe. Con «Perdita del segnale a T+50 h» la base vede solo l'ultimo fotogramma ricevuto e scrive nel suo registro, come evento di terra distinto dagli eventi di bordo, l'ultimo fotogramma ricevuto (T+50 h) e l'ora in cui ha constatato l'interruzione (T+51 h, primo fotogramma mancato); «Salva fotogramma» salva l'ultimo fotogramma ricevuto con questa riga, mai un fotogramma che la base non ha avuto. Il file di log da trasmettere invece lo scrive la navetta: non può contenere la perdita del segnale, e senza ripristino non arriva. Inoltre la tabella dice quali combinazioni erano già complete e quali erano in avvicinamento, con l'ora stimata; a bordo il modulo e i robot continuano da soli e il file di log registra tutto. Nello scenario il segnale si perde dopo che la combinazione «Collegamento del modulo» è diventata vera a T+43 h.</li>
+<li><b>Scenario B, tempesta di polvere.</b> La polvere copre i pannelli del modulo (A6 cresce) e cresce l'opacità dell'atmosfera (F4): la potenza dei pannelli (A4) cala e la carica della batteria del modulo (A3) scende. A T+36 h A3 supera B2 con A4 oltre B1: la combinazione «Energia del modulo» è completa, non ritorno vero di classe 4, nessun ritorno a casa, e il modulo prende lo schermo. Quando a T+42 h si ferma il Robot 2 (classe 2), va in coda. La stessa polvere fa calare la visibilità delle camere del Robot 1, ma ora l'opacità dell'atmosfera conferma: il calo è reale, non è un sensore guasto, e il Robot 1, quasi cieco, entra in coda anche lui. Con la perdita del segnale a T+50 h la base vede l'ultimo fotogramma e sa già che la navetta non poteva tornare.</li>
+<li><b>Alert sonori.</b> Due soli suoni, distinti all'ascolto, perché indicano guasti gravi: 3 toni acuti quando un parametro supera B2, tono lungo grave di 5 s quando si perde il segnale. Il superamento di B1 resta solo un colore. I tasti «Ascolta» fanno sentire i due suoni. Suono e colore arrivano insieme: quando suonano i 3 toni, il fotogramma successivo aspetta che finiscano (0,8 s), così ogni suono parte nell'istante in cui compare il suo colore; il suono in corso si spegne con «Presa visione», «Pausa», togliendo «Suono» o ripremendo un tasto «Ascolta». <b>Scenario A:</b> 3 toni a T+42 h (Robot 2, D1 corrente motori ruote), T+43 h (modulo, D1 margine relay), T+44 h (modulo, D2 pacchetti persi); con la perdita del segnale, tono lungo al primo fotogramma mancato, dopo T+50 h. <b>Scenario B:</b> 3 toni a T+36 h (modulo, A3 carica batteria: non ritorno vero di classe 4), T+41 h (modulo, A4 potenza pannelli), T+42 h (Robot 2, D1), T+44 h (modulo, A6 polvere sui pannelli), T+50 h (Robot 1, E6 visibilità camere); poi, con la perdita del segnale, tono lungo dopo T+50 h; senza, 3 toni anche a T+55 h (modulo, F4 opacità polvere).</li>
+<li><b>Fotogramma codificato.</b> Per ogni parametro 9 bit: livello (2 bit: entro B1, oltre B1, oltre B2, dubbio), verso (1 bit) e scostamento normalizzato (6 bit, passo 1/15 di unità sulla scala B0, B1, B2). Poi i robot in sicurezza, il tempo al non ritorno dei soli parametri oltre B1 (in minuti) e le decisioni autonome con ora e coerenza (6 byte ciascuna). Nomi, unità, soglie, gruppi e valori al non ritorno non si trasmettono: stanno nella tabella di progetto, uguale a bordo e a terra. La figura che si vede qui è ridisegnata dal fotogramma decodificato, non dai dati di bordo. Nel file di log da trasmettere, a ogni fotogramma si aggiungono i valori esatti dei 144 parametri, per la tabella.</li>
+<li><b>Decisione autonoma.</b> Un robot che porta un parametro di Mobilità oltre B2, con il guasto confermato dalla coerenza del gruppo, si ferma e va in sicurezza; da lì i suoi valori restano quelli dell'arresto. Il pulsante accanto alla decisione riporta al suo fotogramma, così la base verifica che la decisione corrisponda alla situazione.</li>
+<li><b>Memorizza il file di log da trasmettere.</b> Viaggiano i fotogrammi codificati (9 bit per parametro) con i valori esatti dei 144 parametri (64 bit ciascuno, identici bit per bit a quelli di bordo), ognuno con la sua impronta SHA-256 che copre codice e valori, più l'impronta dell'intero file, compressi: 61 fotogrammi stanno in circa 7–8 kB invece dei circa 15 MB del file con i disegni. I disegni non viaggiano, perché la base ha le stesse regole di bordo e li rifà dai codici.</li>
+<li><b>Base: apri il log ricevuto.</b> Si sceglie il file arrivato (per provare, quello salvato con «Memorizza il file di log da trasmettere»). La pagina controlla prima la struttura del file (intestazione, numero dei fotogrammi, lunghezze, 144 valori per fotogramma, ore in ordine, nessun byte in più o in meno) e rifiuta un file malformato senza interpretarlo, anche quando è fatto per occupare tutta la memoria (limiti: 16 MB compresso, 64 MB decompresso, 20.000 fotogrammi; la decompressione si ferma appena li supera); poi controlla le impronte, del file e di ogni fotogramma. Un fotogramma con l'impronta non corrispondente viene bloccato: al suo posto compare «FOTOGRAMMA NON VERIFICATO» e figura, stati, decisioni e valori non vengono mostrati né usati per i fotogrammi successivi. La pagina mostra il log qui, sullo schermo, fotogramma per fotogramma, con le frecce, il cursore e il tasto «Prossimo oltre B2». Anche nella rilettura, andando avanti con ▶ o con «Prossimo oltre B2», suonano i 3 toni nel fotogramma in cui un parametro supera B2 (se «Suono» è acceso); con ◀ e con il cursore no, per non avere una raffica di toni scorrendo. Per ogni fotogramma rifà la fascia di sintesi, la pagina in evidenza a tutta larghezza (su un monitor da 24 pollici Full HD a 60 cm, in questa vista, il tempo e il valore al non ritorno arrivano a 18′ e 17′ e i nomi a 17′; nel file salvato a 20′, 19′ e 18′), le quattro griglie come riepilogo, i parametri fuori dalla norma e la tabella completa dei valori, uguale cifra per cifra a quella di bordo. Il tasto «Salva il log ricostruito» lo salva, se serve, in un file HTML che si apre con qualsiasi browser. Le figure ricostruite sono identiche a quelle di bordo.</li>
+<li><b>Impronte e firma.</b> Le impronte SHA-256 dimostrano che il file corrisponde alle impronte che contiene, non chi lo ha prodotto: chi altera un fotogramma potrebbe anche ricalcolarne le impronte. In un'applicazione reale la navetta firma il file con una chiave privata (per esempio Ed25519) e la base verifica la firma con la chiave pubblica caricata in progettazione. Questa dimostrazione non firma, perché in una pagina pubblica la chiave privata sarebbe visibile a tutti e la firma non dimostrerebbe nulla.</li>
+<li><b>Archivio completo di bordo.</b> Il file HTML con tutti i disegni, la tabella dei valori di bordo e i dati in JSON resta a bordo e non si trasmette: i valori esatti viaggiano già nel file compatto e i disegni si rifanno alla base.</li>
+<li><b>Scenario inventato.</b> Robot 2: guasto alla ruota 3 (la corrente dei motori e la temperatura del motore salgono, la velocità cala), si ferma quando la corrente supera B2. Robot 1: da T+14 h la visibilità delle camere cala da sola, mentre la polvere sulle ottiche e l'opacità dell'atmosfera misurata dal modulo non cambiano: è un dubbio sul sensore (coerenza 1 su 3). Il robot avvia la verifica e al fotogramma successivo la seconda camera di navigazione legge 96 % contro un riferimento di 95 %: la camera è dichiarata non valida ed esclusa con il bypass, e il robot prosegue con la seconda. Robot 3: consuma di più per scaldare la batteria. Modulo: perde margine sul collegamento relay e insieme crescono i pacchetti persi (coerenza 2 su 2); supera B2 a T+43 h, un'ora dopo l'arresto del Robot 2: due emergenze ravvicinate: il modulo, più grave, prende lo schermo e il Robot 2 va in coda.</li>
+</ul></div>
+<footer class="sub" style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px">
+<p>Autore del metodo: <b>Rodolfo Berretti</b> · ORCID <a href="https://orcid.org/0009-0008-3313-1951">0009-0008-3313-1951</a>. Le idee e il metodo sono dell'autore; disegno grafico, codice e calcoli sono stati sviluppati con l'assistenza di Claude (Anthropic) e verificati.</p>
+<p>Licenza: metodo, schemi e documentazione <a href="https://creativecommons.org/licenses/by/4.0/deed.it">CC BY 4.0</a>, con obbligo di citare l'autore; codice <a href="https://opensource.org/license/mit">MIT</a>, con obbligo di mantenere la nota di copyright. Pubblicazione di riferimento: DOI <a href="https://doi.org/10.5281/zenodo.24476255">10.5281/zenodo.24476255</a> (italiano), <a href="https://doi.org/10.5281/zenodo.24477890">10.5281/zenodo.24477890</a> (inglese).</p>
+</footer>
+</main>
+<script>
+{
+// SPEDIZIONE SU MARTE — scenario inventato e dichiarato: modulo di discesa + 3 robot, 6 aree × 6 parametri per pagina.
+// Ogni parametro: [nome, unità, riferimento, B1, B2, decimali]. B0 = B1/2. Soglie simmetriche sullo scostamento dal riferimento.
+const PAGES=[
+ {name:'Modulo di discesa',short:'Modulo',areas:[
+  ['Energia',[['Tensione bus','V',28,1,2.5,1],['Corrente bus','A',6,1,2.5,1],['Carica batteria','%',90,10,25,0],['Potenza pannelli','W',450,60,150,0],['Temp. batteria','°C',15,6,12,1],['Polvere sui pannelli','%',5,10,25,0]]],
+  ['Termico',[['Temp. avionica','°C',20,8,15,1],['Temp. ricevitore','°C',18,8,15,1],['Riscaldatore 1','W',12,4,8,1],['Riscaldatore 2','W',12,4,8,1],['Temp. struttura','°C',-10,10,20,0],['Temp. esterna','°C',-60,20,40,0]]],
+  ['Comunicazioni',[['Margine relay','dB',6,2,4,1],['Pacchetti persi','%',0.5,1,3,1],['Potenza trasmessa','W',15,2,5,1],['Temp. trasmettitore','°C',25,10,18,0],['Dati in coda','MB',200,150,400,0],['Ritardo conferma','s',30,30,90,0]]],
+  ['Assetto e struttura',[['Inclinazione','°',3,2,5,1],['Assestamento gambe','mm',0,3,8,1],['Vibrazioni','mg',2,3,8,1],['Pressione serbatoi','bar',20,2,5,1],['Temp. serbatoi','°C',0,10,20,0],['Deriva orologio','ms',0,20,60,0]]],
+  ['Strumenti',[['Sismometro, rumore','nm/s²',2,2,6,1],['Pressione atmosferica','Pa',700,50,120,0],['Vento','m/s',5,8,15,0],['Opacità polvere','tau',0.5,0.4,1,2],['Temp. camera','°C',-20,10,20,0],['Umidità sensore','%',2,3,8,1]]],
+  ['Calcolo',[['Carico CPU','%',40,25,45,0],['Memoria libera','%',60,20,40,0],['Temp. computer','°C',25,10,20,0],['Riavvii','n/sol',0,1,3,0],['Errori memoria','n/h',0,5,15,0],['Tempo watchdog','s',1,2,5,1]]]]},
+ ...[1,2,3].map(k=>({name:`Robot ${k}`,short:`Robot ${k}`,areas:[
+  ['Energia',[['Tensione bus','V',28,1,2.5,1],['Carica batteria','%',85,12,30,0],['Potenza pannelli','W',300,50,120,0],['Corrente di carico','A',4,1,2.5,1],['Temp. batteria','°C',10,6,12,1],['Energia del sol','Wh',1400,200,500,0]]],
+  ['Termico',[['Temp. avionica','°C',20,8,15,1],['Riscaldatore batteria','W',8,3,6,1],['Temp. motori','°C',-5,15,30,0],['Temp. braccio','°C',-15,15,30,0],['Temp. camere','°C',-10,10,20,0],['Temp. esterna','°C',-55,20,40,0]]],
+  ['Mobilità',[['Corrente motori ruote','A',2.5,0.6,1.5,2],['Temp. motore ruota 3','°C',0,15,30,0],['Velocità','cm/s',4,1,2.5,1],['Slittamento','%',5,8,20,0],['Coppia sterzo','N·m',10,4,10,1],['Inclinazione','°',8,5,12,1]]],
+  ['Navigazione',[['Errore di posizione','m',0.5,1,3,1],['Errore di rotta','°',0,2,5,1],['Ostacoli rilevati','n',2,4,10,0],['Età localizzazione','min',10,20,60,0],['Errore odometria','%',2,3,8,1],['Visibilità camere','%',95,15,40,0]]],
+  ['Braccio e strumenti',[['Corrente braccio','A',1.2,0.4,1,2],['Errore posizione braccio','mm',0,2,5,1],['Coppia trapano','N·m',4,2,5,1],['Temp. spettrometro','°C',-25,8,15,0],['Pressione pinza','N',20,6,15,0],['Polvere sulle ottiche','%',3,8,20,0]]],
+  ['Comunicazioni e calcolo',[['Margine relay','dB',5,2,4,1],['Dati in coda','MB',120,100,250,0],['Carico CPU','%',45,25,45,0],['Memoria libera','%',55,20,40,0],['Temp. computer','°C',22,10,20,0],['Riavvii','n/sol',0,1,3,0]]]]}))];
+const NP=PAGES.length,NA=6,NR=6,NT=NP*NA*NR,NF=61;
+const LET='ACDEFGHJKL';
+const id=(p,a,r)=>(p*NA+a)*NR+r;
+const PAR=i=>{const p=Math.floor(i/(NA*NR)),a=Math.floor(i%(NA*NR)/NR),r=i%NR,q=PAGES[p].areas[a][1][r];return {p,a,r,n:q[0],u:q[1],ref:q[2],b1:q[3],b2:q[4],d:q[5]}};
+// scenario: scostamenti normalizzati u(t) (u=1 a B0, 2 a B1, 3 a B2) e verso sg
+const BASE=Array.from({length:NT},(_,i)=>({u:((i*37)%13)/13*1.3,sg:(i*7)%3===0?-1:1}));
+const FAULT={
+ [id(2,2,0)]:{u0:.5,k:.060,sg:1},  // Robot 2, Mobilità: corrente motori ruote sale
+ [id(2,2,1)]:{u0:.4,k:.050,sg:1},  // Robot 2: temperatura motore ruota 3 sale
+ [id(2,2,2)]:{u0:.3,k:.045,sg:-1}, // Robot 2: velocità cala
+ [id(0,2,0)]:{u0:.8,k:.052,sg:-1}, // Modulo, Comunicazioni: margine relay cala
+ [id(0,2,1)]:{u0:.6,k:.055,sg:1},  // Modulo: pacchetti persi crescono (stessa causa); il modulo supera B2 un'ora dopo l'arresto del Robot 2
+ [id(3,1,1)]:{u0:1.2,k:.020,sg:1}, // Robot 3, Termico: riscaldatore batteria lavora di più
+ [id(3,0,4)]:{u0:.9,k:.022,sg:-1}, // Robot 3: temperatura batteria cala
+ [id(1,3,5)]:{u0:.5,k:.070,sg:-1,from:14}};// Robot 1: visibilità camere cala da sola da T+14 h (sensore sospetto)
+// SCENARIO B, tempesta di polvere: come A, ma il collegamento del modulo resta stabile e la polvere copre i pannelli del modulo;
+// la potenza dei pannelli cala e la carica della batteria del modulo scende fino a oltre B2 (classe 4: nessun ritorno a casa).
+const FAULT_A0={...FAULT},FAULT_B={...FAULT_A0,
+ [id(0,0,2)]:{u0:.5,k:.070,sg:-1},  // Modulo: carica batteria cala
+ [id(0,0,3)]:{u0:.6,k:.060,sg:-1},  // Modulo: potenza pannelli cala
+ [id(0,0,5)]:{u0:.4,k:.060,sg:1},   // Modulo: polvere sui pannelli cresce
+ [id(0,4,3)]:{u0:.3,k:.050,sg:1}};  // Modulo: opacità della polvere nell'atmosfera cresce
+delete FAULT_B[id(0,2,0)];delete FAULT_B[id(0,2,1)];
+// GRUPPI DI COERENZA, decisi in progettazione: parametri fisicamente legati e verso atteso di ciascuno nello scenario
+const GROUPS=[...[1,2,3].map(k=>({name:`Ruote del Robot ${k}`,m:[[id(k,2,0),1],[id(k,2,1),1],[id(k,2,2),-1]]})),
+ {name:'Visibilità ottica del Robot 1',m:[[id(1,3,5),-1],[id(1,4,5),1],[id(0,4,3),1]],alt:{[id(1,3,5)]:{name:'seconda camera di navigazione',u:'%',f:t=>96}}},
+ {name:'Batteria del Robot 3',m:[[id(3,1,1),1],[id(3,0,4),-1]]},
+ {name:'Collegamento relay del modulo',m:[[id(0,2,0),-1],[id(0,2,1),1]]}];
+// TABELLA DELLE COMBINAZIONI DI NON RITORNO, decisa in progettazione e identica a bordo e a terra: per ogni conseguenza grave il numero
+// minimo di parametri vitali e lo stato richiesto. main = parametro principale (deve essere oltre B2 nel verso indicato);
+// need = compagni richiesti (oltre B1; fra parentesi quadre le alternative, ne basta una); verso 1 sale, -1 cala, 0 qualunque.
+const COMBOS=[
+ {name:'Energia del modulo',cls:4,main:[id(0,0,2),-1],need:[[[id(0,0,3),-1]]]},
+ {name:'Termico del modulo',cls:4,main:[id(0,1,0),-1],need:[[[id(0,1,2),1],[id(0,1,3),1]]]},
+ {name:'Serbatoi del modulo',cls:4,main:[id(0,3,3),-1],need:[[[id(0,3,4),0]]]},
+ {name:'Calcolo del modulo',cls:4,main:[id(0,5,3),1],need:[[[id(0,5,4),1]]]},
+ {name:'Collegamento del modulo',cls:3,main:[id(0,2,0),-1],need:[[[id(0,2,1),1]]]},
+ ...[1,2,3].map(k=>({name:`Ruote del Robot ${k}`,cls:2,main:[id(k,2,0),1],need:[[[id(k,2,1),1]],[[id(k,2,2),-1]]]}))];
+// stato di una combinazione nel fotogramma X: vero (completa), non confermato (principale oltre B2 senza i compagni: probabile sensore),
+// dubbio (principale in grigio), avvicinamento (principale oltre B1 nel verso previsto), lontano
+function comboState(c,X){const ok=(P,d)=>d===0||P.sg===d,M=X.P[c.main[0]],hit=P=>P.L==='a'||P.L==='r';
+ const sat=c.need.filter(o=>o.some(([j,d])=>hit(X.P[j])&&ok(X.P[j],d))).length,m=1+c.need.length,T=X.T[c.main[0]];
+ if(M.L==='g')return {st:'dubbio',n:sat,m};
+ if(M.L==='r'&&ok(M,c.main[1]))return {st:sat===c.need.length?'vero':'non confermato',n:1+sat,m};
+ if(M.L==='a'&&ok(M,c.main[1]))return {st:'avvicinamento',n:1+sat,m,h:T&&T.kind==='t'?T.h:null};
+ return {st:'lontano',n:sat,m}}
+const GOF={};GROUPS.forEach((g,k)=>g.m.forEach(([i])=>GOF[i]=k));
+function rawU(i,t){const F=FAULT[i];return F?{u:Math.min(4,F.u0+F.k*Math.max(0,t-(F.from||0))),sg:F.sg}:{u:BASE[i].u,sg:BASE[i].sg}}
+const lev=u=>u>3?'r':(u>2?'a':'v');
+// coerenza: quanti parametri del gruppo (lui compreso) si muovono oltre B0 nel verso atteso
+function coherence(i,S){const g=GROUPS[GOF[i]];if(!g)return null;let n=0;for(const [j,e] of g.m){const s=S(j);if(s.u>1&&s.sg===e)n++}return {n,of:g.m.length,name:g.name}}
+function levelOf(i,S){const s=S(i),L=lev(s.u);if(L==='v')return 'v';const c=coherence(i,S);if(c&&c.n<=1)return 'g';return L}
+const SAFE={};// pagina -> {t, i, coerenza}
+for(let t=0;t<NF;t++)for(let p=1;p<NP;p++){if(SAFE[p]!==undefined)continue;const S=j=>rawU(j,t);
+ for(let r=0;r<NR;r++){const i=id(p,2,r);if(rawU(i,t).u>3&&levelOf(i,S)==='r'){const c=coherence(i,S);SAFE[p]={t,i,c:c?c.n:0,of:c?c.of:0};break}}}
+function stU(i,t){const p=Math.floor(i/(NA*NR));if(SAFE[p]&&t>SAFE[p].t)return rawU(i,SAFE[p].t);return rawU(i,t)}
+// VERIFICA DEL SENSORE SOTTO OSSERVAZIONE: quando un parametro passa in dubbio, il robot lo confronta con lo strumento alternativo di conferma
+// previsto in progettazione. Un sensore critico è ridondante per obbligo: il confronto è immediato e si chiude al fotogramma successivo (1 h). Se lo strumento alternativo resta entro B1 dal riferimento, il sensore è non valido ed è escluso;
+// altrimenti l'anomalia è reale e il parametro torna al suo colore e può far scattare decisioni.
+const TCHK=1,CHECK={};
+function levRaw(i,t){return levelOf(i,j=>stU(j,t))}
+for(let i=0;i<NT;i++){const g=GROUPS[GOF[i]];if(!g||!g.alt||!g.alt[i])continue;
+ for(let t=0;t<NF;t++)if(levRaw(i,t)==='g'){const A=g.alt[i],q=PAR(i),t1=t+TCHK,av=A.f(t1);CHECK[i]={t0:t,t1,alt:A.name,altU:A.u,altV:av,valid:Math.abs(av-q.ref)>q.b1};break}}
+function levAt(i,t){const C=CHECK[i];if(C&&t>=C.t1)return C.valid?lev(stU(i,t).u):'g';return levRaw(i,t)}
+// registro delle decisioni autonome: 1 arresto e sicurezza, 2 verifica del sensore avviata, 3 sensore non valido ed escluso, 4 sensore valido (anomalia reale)
+const EVL=[...Object.entries(SAFE).map(([p,x])=>({t:x.t,p:+p,code:1,i:x.i,c:x.c,of:x.of})),
+ ...Object.entries(CHECK).flatMap(([i,C])=>{i=+i;const p=Math.floor(i/(NA*NR)),c=coherence(i,j=>stU(j,C.t0));return [{t:C.t0,p,code:2,i,c:c.n,of:c.of},{t:C.t1,p,code:C.valid?4:3,i,c:c.n,of:c.of}]})].sort((a,b)=>a.t-b.t||a.code-b.code);
+const EVN={1:'arresto e sicurezza',2:'verifica del sensore avviata',3:'sensore non valido, escluso',4:'sensore valido, anomalia reale'};
+// cambio di scenario: si ricalcolano con le stesse regole arresti, verifiche dei sensori e registro delle decisioni
+function setScen(s){Object.keys(FAULT).forEach(k=>delete FAULT[k]);Object.assign(FAULT,s==='B'?FAULT_B:FAULT_A0);
+ Object.keys(SAFE).forEach(k=>delete SAFE[k]);
+ for(let t=0;t<NF;t++)for(let p=1;p<NP;p++){if(SAFE[p]!==undefined)continue;const S=j=>rawU(j,t);
+  for(let r=0;r<NR;r++){const i=id(p,2,r);if(rawU(i,t).u>3&&levelOf(i,S)==='r'){const c=coherence(i,S);SAFE[p]={t,i,c:c?c.n:0,of:c?c.of:0};break}}}
+ Object.keys(CHECK).forEach(k=>delete CHECK[k]);
+ for(let i=0;i<NT;i++){const g=GROUPS[GOF[i]];if(!g||!g.alt||!g.alt[i])continue;
+  for(let t=0;t<NF;t++)if(levRaw(i,t)==='g'){const A=g.alt[i],q=PAR(i),t1=t+TCHK,av=A.f(t1);CHECK[i]={t0:t,t1,alt:A.name,altU:A.u,altV:av,valid:Math.abs(av-q.ref)>q.b1};break}}
+ EVL.length=0;EVL.push(...[...Object.entries(SAFE).map(([p,x])=>({t:x.t,p:+p,code:1,i:x.i,c:x.c,of:x.of})),
+  ...Object.entries(CHECK).flatMap(([i,C])=>{i=+i;const p=Math.floor(i/(NA*NR)),c=coherence(i,j=>stU(j,C.t0));return [{t:C.t0,p,code:2,i,c:c.n,of:c.of},{t:C.t1,p,code:C.valid?4:3,i,c:c.n,of:c.of}]})].sort((a,b)=>a.t-b.t||a.code-b.code));
+ Object.keys(FC).forEach(k=>delete FC[k]);Object.keys(EVC).forEach(k=>delete EVC[k])}
+function eOf(i,u){const q=PAR(i),B0=q.b1/2;if(u<=1)return u*B0;if(u<=2)return B0+(u-1)*(q.b1-B0);if(u<=3)return q.b1+(u-2)*(q.b2-q.b1);return q.b2*Math.exp(u-3)}
+function valAt(i,t){const s=stU(i,t),q=PAR(i);return q.ref+s.sg*eOf(i,s.u)}
+// tempo al non ritorno: (B2 − scostamento) / pendenza dello scostamento nelle ultime 3 ore (regressione)
+function tanr(i,t){const s=stU(i,t),L=levAt(i,t);if(L==='v'||L==='g')return null;if(L==='r')return {kind:'sup'};const q=PAR(i);
+ let n=0,sx=0,sy=0,sxx=0,sxy=0;for(let k=Math.max(0,t-3);k<=t;k++){const x=k-t,y=eOf(i,stU(i,k).u);n++;sx+=x;sy+=y;sxx+=x*x;sxy+=x*y}
+ const den=n*sxx-sx*sx;if(n<3||den===0)return {kind:'stab'};const v=(n*sxy-sx*sy)/den;if(v<=1e-9)return {kind:'stab'};return {kind:'t',h:(q.b2-eOf(i,s.u))/v}}
+// CODIFICA DEL FOTOGRAMMA (a bordo) e DECODIFICA (a terra)
+const LVC={v:0,a:1,r:2,g:3},LVD=['v','a','r','g'];
+function encode(t){const bits=[];const put=(v,n)=>{for(let k=n-1;k>=0;k--)bits.push((v>>k)&1)};
+ put(t,16);put(NP,8);
+ for(let i=0;i<NT;i++){const s=stU(i,t);put(LVC[levAt(i,t)],2);put(s.sg<0?1:0,1);put(Math.min(63,Math.round(s.u*15)),6)}
+ let mask=0;for(let p=1;p<NP;p++)if(SAFE[p]&&t>=SAFE[p].t)mask|=1<<p;put(mask,8);
+ const al=[];for(let i=0;i<NT;i++){const L=levAt(i,t);if(L==='a'||L==='r')al.push(i)}
+ put(al.length,8);for(const i of al){const T=tanr(i,t),p=Math.floor(i/(NA*NR));let m;
+  if(SAFE[p]&&t>=SAFE[p].t&&T&&T.kind!=='sup')m=0xFFFD;else if(!T||T.kind==='stab')m=0xFFFF;else if(T.kind==='sup')m=0xFFFE;else m=Math.min(0xFFFC,Math.round(T.h*60));put(i,8);put(m,16)}
+ const ev=EVL.filter(e=>t>=e.t);put(ev.length,8);for(const e of ev){put(e.t,16);put(e.p,8);put(e.code,8);put(e.i,8);put(e.c,4);put(e.of,4)}
+ while(bits.length%8)bits.push(0);const by=new Uint8Array(bits.length/8);for(let k=0;k<by.length;k++){let v=0;for(let j=0;j<8;j++)v=v<<1|bits[k*8+j];by[k]=v}return by}
+function decode(by){let pos=0;const get=n=>{let v=0;for(let k=0;k<n;k++){const b=(by[(pos>>3)]>>(7-(pos&7)))&1;v=v<<1|b;pos++}return v};
+ const t=get(16),np=get(8),P=[];for(let i=0;i<np*NA*NR;i++){const L=LVD[get(2)],sg=get(1)?-1:1,u=get(6)/15;P.push({L,sg,u})}
+ const mask=get(8),safe=[...Array(np)].map((_,p)=>!!(mask&(1<<p)));
+ const na=get(8),T={};for(let k=0;k<na;k++){const i=get(8),m=get(16);T[i]=m===0xFFFF?{kind:'stab'}:m===0xFFFE?{kind:'sup'}:m===0xFFFD?{kind:'fermo'}:{kind:'t',h:m/60}}
+ const ne=get(8),EV=[];for(let k=0;k<ne;k++)EV.push({t:get(16),p:get(8),code:get(8),i:get(8),c:get(4),of:get(4)});return {t,P,safe,T,EV}}
+const $=x=>document.getElementById(x);
+const fmt=(x,d)=>(Math.abs(x)<5*Math.pow(10,-d-1)?0:x).toFixed(d).replace('.',',').replace('-','−');
+const SCM=1000/21.5,am=mm=>Math.atan(mm/500)*180/Math.PI*60,capmm=px=>px*0.7/SCM*10;
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const CELL={vl:'#D4EDBC',v:'#5BAA3C',a:'#FFB45A',r:'#A0102A',g:'#B8C0C6'},TXC={a:'#B35F00',r:'#A0102A',g:'#4A555E'},RANK={v:0,g:1,a:2,r:3};
+const FN=15.5,FT=17,FV=16,LN={v:'entro B1',a:'oltre B1',r:'oltre B2',g:'dubbio'};
+const DEFS='<defs><style>.m{font-family:"IBM Plex Mono",ui-monospace,monospace}</style><pattern id="ghatch" patternUnits="userSpaceOnUse" width="10" height="10" patternTransform="rotate(45)"><rect width="10" height="10" fill="#B8C0C6"/><rect width="3" height="10" fill="#fff" opacity=".55"/></pattern></defs>';
+let cur=0,page=0,timer=null,prevR=new Set(),ackT=-1,D=null,LASTDIM=null;
+// EMERGENZE SIMULTANEE: pagina bloccata (lock) e coda delle altre pagine oltre B2, in ordine di priorità
+let lock=null,queue=[];
+// PERDITA DEL SEGNALE SENZA RIPRISTINO: dopo LOSS la base vede solo l'ultimo fotogramma ricevuto; a bordo tutto continua
+let LOSS=null;const GF=f=>LOSS!==null&&f>LOSS?LOSS:f;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,RECENT=6;
+const coord=i=>{const q=PAR(i);return `${PAGES[q.p].short} · ${LET[q.a]}${q.r+1}`};
+const cs=i=>{const q=PAR(i);return LET[q.a]+(q.r+1)};
+function tlab(T){if(!T)return '';if(T.kind==='sup')return 'superato';if(T.kind==='stab')return '∞';if(T.kind==='fermo')return 'fermo';return '≈ '+(T.h<10?fmt(T.h,1):fmt(T.h,0))+' h'}
+// coerenza calcolata a terra dal fotogramma decodificato
+function cohD(X,i){return coherence(i,j=>X.P[j])}
+// tutto ciò che si disegna viene dal fotogramma decodificato X, più la tabella di progetto (PAGES, GROUPS)
+function info(X,i){const s=X.P[i],q=PAR(i),T=X.T[i];
+ if(s.L==='g'){const e=[...X.EV].reverse().find(x=>x.i===i&&x.code>=2),c=e?{n:e.c,of:e.of}:cohD(X,i);return {u:s.u,sg:s.sg,L:'g',t:e?(e.code===3?'non valido':'in verifica'):'dubbio',val:c?`coerenza ${c.n} su ${c.of}`:'misura incerta',hrs:Infinity}}
+ return {u:s.u,sg:s.sg,L:s.L,t:s.L!=='v'?tlab(T):'',val:s.L!=='v'?fmt(q.ref+s.sg*q.b2,q.d)+' '+q.u:'',hrs:s.L==='r'?0:(T&&T.kind==='t'?T.h:Infinity)}}
+const FC={};function frameD(t){return FC[t]||(FC[t]=decode(encode(t)))}
+function events(f){const ev=[];let A=frameD(0);for(let k=1;k<=f;k++){const B=frameD(k);for(let i=0;i<NT;i++)if(A.P[i].L!==B.P[i].L)ev.push({t:k,i,from:A.P[i].L,to:B.P[i].L});A=B}return ev}
+const EVC={};function eventsC(f){return EVC[f]||(EVC[f]=events(f))}
+function pageSum(X,p){let w=null,n=0;for(let a=0;a<NA;a++)for(let r=0;r<NR;r++){const I=info(X,id(p,a,r));if(I.L==='v')continue;n++;if(!w||RANK[I.L]>RANK[w.L]||(RANK[I.L]===RANK[w.L]&&I.hrs<w.hrs))w={...I,a,r}}return w?{...w,n}:null}
+const TX=(x,y,s,a,ex='')=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a}" ${ex}>${esc(s)}</text>`;
+// CASELLA A CERCHI: tre zone concentriche, disco interno = entro B1, primo anello = fino a B2, anello esterno = oltre B2.
+// Il colore del livello riempie tutte le zone fino a quella raggiunta; il pallino nero è il valore (a sinistra cala, a destra cresce).
+let CIRC=true,CMODE='cn';const CS=()=>CMODE==='cs'||CMODE==='cn',CN=()=>CMODE==='cn';
+const NFS=15.5,NCW=0.56,nmWrap=(s,mx)=>{const ws=s.split(' ');const L=[''];ws.forEach(w=>{const q=L[L.length-1];if(q&&(q+' '+w).length*NFS*NCW>mx)L.push(w);else L[L.length-1]=q?q+' '+w:w});return L};
+const R3side=h=>CMODE==='cl'?22:h/2-5;
+function circCell(I,lv,x0,y1,w,h){const S=CS(),R3=S?24:R3side(h),R2=R3*0.70,R1=R3*0.42,cx=S?x0+w/2:x0+R3+6,cy=S?y1+28:y1+h/2;let o='';
+ const C=(r,fill,extra='')=>`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${fill}" ${extra}/>`;
+ o+=`<rect x="${x0.toFixed(1)}" y="${y1}" width="${w.toFixed(1)}" height="${h}" fill="#F6F8F9"/>`;
+ o+=C(R3,'#FFFFFF');
+ if(I.L==='g')o+=C(R3,'url(#ghatch)');
+ else if(I.L==='r')o+=C(R3,CELL.r);
+ else if(I.L==='a')o+=C(R2,CELL.a);
+ else o+=C(R1,lv==='vl'?CELL.vl:CELL.v);
+ const ring=I.L==='r'?'#FFFFFF':'#5A6670';
+ o+=C(R1,'none',`stroke="${ring}" stroke-width="1.2" stroke-opacity=".8"`)+C(R2,'none',`stroke="${ring}" stroke-width="1.2" stroke-opacity=".8"`)+C(R3,'none','stroke="#1F2A33" stroke-width="2"');
+ if(I.L!=='g'){const u=I.u,rr=u<=2?u/2*R1:(u<=3?R1+(u-2)*(R2-R1):Math.min(R3-3,R2+(u-3)*(R3-R2)));const dx=I.sg*rr;
+  {const k=I.L==='r'?'#FFFFFF':'#5A6670',X1=cx.toFixed(1),Y1=cy.toFixed(1);o+=`<path d="M${(cx-3.5).toFixed(1)} ${Y1}H${(cx+3.5).toFixed(1)}M${X1} ${(cy-3.5).toFixed(1)}V${(cy+3.5).toFixed(1)}" stroke="${k}" stroke-width="1.2" fill="none"/>`}
+  if(u>0.02)o+=`<circle cx="${(cx+dx).toFixed(1)}" cy="${cy.toFixed(1)}" r="4.2" fill="${I.L==='r'?'#FFFFFF':'#18232C'}" stroke="${I.L==='r'?'#18232C':'#FFFFFF'}" stroke-width="1.2"/>`}
+ return o}
+// FIGURA: fascia di sintesi + tabella delle variazioni (pg<0) o griglia della pagina pg. Funzione pura: usata dallo schermo e dal file di log.
+function figSVG(f,pg,ack,q=[]){const X=frameD(f),t=TX;let o=DEFS;
+ const BW=1000/(NP+1),BH=70;
+ {const ev=eventsC(f),last=ev[ev.length-1],hot=last&&f-last.t<RECENT,x=4,on=pg<0;
+  const nrec=hot?ev.filter(e=>f-e.t<RECENT).length:0,blink=hot&&last.t>ack&&!RM;
+  const bg=hot?(last.to==='r'?CELL.r:(last.to==='a'?CELL.a:(last.to==='g'?CELL.g:CELL.vl))):'#E3E7EA',fg=hot&&last.to==='r'?'#fff':'#18232C';
+  o+=`<g data-p="-1" style="cursor:pointer"><rect x="${x}" y="4" width="${BW-8}" height="${BH-8}" rx="6" fill="${bg}" stroke="${on?'#1F2A33':'#9AA6AE'}" stroke-width="${on?4:1.2}"/>`;
+  if(blink)o+=`<rect x="${x-1}" y="3" width="${BW-6}" height="${BH-6}" rx="7" fill="none" stroke="#1F2A33" stroke-width="5"><animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/></rect>`;
+  const lq=last?PAR(last.i):null,arrow=last?(last.to==='g'?'?':(RANK[last.to]>RANK[last.from]?'↑':'↓')):'';
+  o+=t(x+12,30,'Variazioni'+(nrec?` (${nrec})`:''),'start',`font-size="17" font-weight="700" fill="${fg}"`)+
+   t(x+12,54,last?`${PAGES[lq.p].short.replace('Robot ','R')} ${LET[lq.a]}${lq.r+1} ${arrow}`:'nessuna','start',`font-size="17" class="m" ${hot?'font-weight="700"':''} fill="${hot?fg:'#5D6B75'}"`)+'</g>'}
+ for(let p=0;p<NP;p++){const w=pageSum(X,p),L=w?w.L:'v',x=(p+1)*BW+4,on=p===pg,sf=X.safe[p],inq=q.includes(p);
+  const bg=L==='r'?CELL.r:(L==='a'?CELL.a:(L==='g'?CELL.g:CELL.vl)),fg=L==='r'?'#fff':'#18232C';
+  o+=`<g data-p="${p}" style="cursor:pointer"><rect x="${x}" y="4" width="${BW-8}" height="${BH-8}" rx="6" fill="${bg}" stroke="${on?'#1F2A33':'#9AA6AE'}" stroke-width="${on?4:1.2}"/>`+
+   (inq?`<rect x="${x-1}" y="3" width="${BW-6}" height="${BH-6}" rx="7" fill="none" stroke="#1F2A33" stroke-width="5" ${RM?'stroke-dasharray="8 5"/>':'><animate attributeName="opacity" values="1;0;1" dur="0.8s" repeatCount="indefinite"/></rect>'}`:'')+(inq?`<rect x="${x+4}" y="9" width="${BW-16}" height="${BH-18}" rx="4" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="10 6"/>`:'')+t(x+12,30,PAGES[p].short+(inq?' · in coda':(w&&w.n>1?` (${w.n})`:'')),'start',`font-size="17" font-weight="700" fill="${fg}"`)+
+   t(x+12,54,sf?`${LET[w.a]}${w.r+1} · fermo`:(w?`${LET[w.a]}${w.r+1} · ${w.t}`:'entro B1'),'start',`font-size="17" class="m" ${w?'font-weight="700"':''} fill="${fg}"`)+'</g>'}
+ let y=BH+18;
+ if(pg<0){o+=t(500,y,'Parametri oltre B1, dubbi e variazioni','middle','font-size="18" font-weight="700" fill="#18232C"');y+=34;
+  const cols=[[10,'Coordinata'],[205,'Parametro'],[470,'Stato'],[590,'Verso'],[690,'Non ritorno'],[830,'Variato a']];
+  cols.forEach(c=>o+=t(c[0],y,c[1],'start','font-size="15" font-weight="600" fill="#5D6B75"'));y+=10;o+=`<line x1="0" y1="${y}" x2="1000" y2="${y}" stroke="#C9D1D6"/>`;
+  const ev=eventsC(f),mv=[];for(let i=0;i<NT;i++){const I=info(X,i);if(I.L!=='v')mv.push({i,...I})}mv.sort((a,b)=>RANK[b.L]-RANK[a.L]||a.hrs-b.hrs);
+  mv.forEach(m=>{y+=34;const le=[...ev].reverse().find(e=>e.i===m.i),c=TXC[m.L],q=PAR(m.i);
+   o+=`<g data-p="${q.p}" style="cursor:pointer"><rect x="0" y="${y-24}" width="1000" height="32" fill="${m.L==='r'?'#F8E4E7':(m.L==='g'?'#ECEFF1':'#FFF1DE')}"/>`+
+    t(10,y,coord(m.i),'start',`font-size="17" class="m" font-weight="700" fill="${c}"`)+t(205,y,q.n,'start',`font-size="17" fill="${c}"`)+
+    t(470,y,m.L==='g'?m.t:LN[m.L],'start',`font-size="17" fill="${c}"`)+t(590,y,m.sg>0?'cresce':'cala','start','font-size="17" fill="#18232C"')+
+    t(690,y,m.L==='g'?m.val:m.t,'start',`font-size="${m.L==='g'?13:17}" class="m" fill="#18232C"`)+t(830,y,le?`T+${le.t} h`:'—','start','font-size="17" fill="#18232C"')+'</g>'});
+  if(!mv.length){y+=34;o+=t(10,y,'Tutti i parametri entro B1.','start','font-size="17" fill="#5D6B75"')}
+  if(X.EV.length){y+=40;o+=t(10,y,'Decisioni autonome','start','font-size="16" font-weight="700" fill="#18232C"');
+   X.EV.forEach(e=>{y+=28;o+=t(10,y,evText(e),'start',`font-size="15" fill="${e.code===1?CELL.r:'#4A555E'}"`)})}
+  y+=26;o+=t(10,y,'Tocca una riga per aprire la pagina del parametro.','start','font-size="15" fill="#5D6B75"');
+  return {svg:o,H:y+16}}
+ o+=t(500,y,`${PAGES[pg].name}${X.safe[pg]?' · in sicurezza':''}`,'middle',`font-size="18" font-weight="700" fill="${X.safe[pg]?CELL.r:'#18232C'}"`);y+=18;
+ const per=3,GW=1000/per;
+ if(!CN())for(let band=0;band<2;band++){const y0=y;
+  for(let c=0;c<per;c++){const a=band*per+c,x=c*GW+6;let worst='v';
+   for(let r=0;r<NR;r++){const L=info(X,id(pg,a,r)).L;if(RANK[L]>RANK[worst])worst=L}
+   o+=`<rect x="${x-6}" y="${y0+2}" width="5" height="22" fill="${worst==='v'?CELL.v:CELL[worst]}"/>`+t(x+4,y0+19,`${LET[a]} · ${PAGES[pg].areas[a][0]}`,'start','font-size="16" font-weight="600" fill="#18232C"');
+   for(let r=0;r<NR;r++){const i=id(pg,a,r),I=info(X,i),b=I.L!=='v',yy=y0+30+(r+1)*21;
+    o+=t(x+34,yy,LET[a]+(r+1),'end',`font-size="${FN}" class="m" ${b?`font-weight="700" fill="${TXC[I.L]}"`:'fill="#5D6B75"'}`)+t(x+42,yy,PAR(i).n,'start',`font-size="${FN}" ${b?`font-weight="600" fill="${TXC[I.L]}"`:'fill="#18232C"'}`)}}
+  y=y0+30+NR*21+18;if(band===0)o+=`<line x1="0" y1="${y-8}" x2="1000" y2="${y-8}" stroke="#C9D1D6"/>`}
+ const TOPB=CN()?44:22,GX=CN()?70:(CMODE==='cl'?125:200),GY=CN()?y+34:y+84,CWd=(1000-GX)/NR,CHt=CN()?154:(CS()?124:92);
+ if(!CN())o+=t(GX-12,GY-34,CMODE==='cl'?'Area ↓':'Funzione ↓','end','font-size="15" font-weight="600" fill="#5D6B75"')+t(GX-12,GY-12,CMODE==='cl'?'N° →':'N° parametro →','end','font-size="15" font-weight="600" fill="#5D6B75"');
+ o+=t(500,CN()?GY-12:GY-62,CIRC?'Nella casella: disco = entro B1, primo anello = fino a B2, anello esterno = oltre B2; pallino a sinistra cala, a destra cresce':'Nella casella: a sinistra del centro il valore cala, a destra cresce; strisce fino a B0, B1 e B2','middle',`font-size="${CIRC?14:16}" fill="#5D6B75"`);
+ if(!CN())for(let r=0;r<NR;r++)o+=t(GX+(r+.5)*CWd,GY-12,String(r+1),'middle','font-size="18" class="m" font-weight="600" fill="#5D6B75"');
+ const wrap=(s,mx)=>{const ws=s.split(' ');let L=[''];ws.forEach(w=>{const q=L[L.length-1];if(q&&(q+' '+w).length>mx&&w!=='·')L.push(w);else L[L.length-1]=q?q+' '+w:w});return L};
+ for(let a=0;a<NA;a++){let wc='v';for(let r=0;r<NR;r++){const L=info(X,id(pg,a,r)).L;if(RANK[L]>RANK[wc])wc=L}
+  if(CN()){const top=GY+a*CHt,col=wc==='v'?'#18232C':TXC[wc],ws=PAGES[pg].areas[a][0].split(' '),L=[''];ws.forEach(w=>{const q=L[L.length-1];if(q&&(q+' '+w).length*18*0.5>124)L.push(w);else L[L.length-1]=q?q+' '+w:w});const one=L.length===1,yc=top+77,afz=Math.min(18,150/(Math.max(...L.map(x=>x.length))*0.6));
+   o+=`<rect x="${GX-10}" y="${top+TOPB-2}" width="6" height="${CHt-TOPB-2}" fill="${wc==='v'?CELL.v:CELL[wc]}"/>`;
+   L.forEach((s2,k)=>{const xx=one?50:(k===0?34:55);o+=`<text x="${xx}" y="${yc}" transform="rotate(-90 ${xx} ${yc})" text-anchor="middle" font-size="${afz.toFixed(1)}" font-weight="700" fill="${col}">${esc(s2)}</text>`});
+   o+=t(12,top+15,LET[a],'middle',`font-size="16" font-weight="700" class="m" fill="${col}"`);continue}
+  const NL=CMODE==='cl',L=wrap(`${LET[a]} · ${PAGES[pg].areas[a][0]}`,Math.floor((GX-16)/(NL?8.1:9.4))),yc=GY+(a+.5)*CHt+16;
+  L.forEach((s,k)=>{o+=t(GX-12,yc+(k-(L.length-1)/2)*(NL?17:20),s,'end',`font-size="${NL?14:17}" font-weight="700" fill="${wc==='v'?'#18232C':TXC[wc]}"`)})}
+ for(let a=0;a<NA;a++)for(let r=0;r<NR;r++){const I=info(X,id(pg,a,r)),x=GX+r*CWd,yy=GY+a*CHt;const lv=I.L==='v'?(I.u<=1?'vl':'v'):I.L;
+  const x0=x+6,w=CWd-12,y1=yy+TOPB,h=CHt-TOPB-6,sw=w/6,cx=x0+w/2;
+  if(CIRC){o+=circCell(I,lv,x0,y1,w,h)}else{
+  o+=`<rect x="${x0.toFixed(1)}" y="${y1}" width="${w.toFixed(1)}" height="${h}" fill="#F6F8F9"/>`;
+  if(I.L==='g')o+=`<rect x="${x0.toFixed(1)}" y="${y1}" width="${w.toFixed(1)}" height="${h}" fill="url(#ghatch)"/>`;
+  else{if(I.u>0.02){const k=Math.min(I.u,3),len=k*sw,col=I.u>3?CELL.r:CELL[lv];const fx=I.sg>0?cx:cx-len;
+    o+=`<rect x="${fx.toFixed(1)}" y="${y1}" width="${len.toFixed(1)}" height="${h}" fill="${col}"/>`;
+    if(I.u>=3+Math.LN2){const ex=I.sg>0?x0+w-4:x0+4,dx=I.sg>0?-1:1,cy=y1+9;let pth='';for(const k of [0,9])pth+=`M${(ex+dx*(k+8)).toFixed(1)} ${cy-6} L${(ex+dx*k).toFixed(1)} ${cy} L${(ex+dx*(k+8)).toFixed(1)} ${cy+6} `;
+     o+=`<path d="${pth}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`}}
+   const vl=qs=>qs.map(q=>`M${(x0+q*sw).toFixed(1)} ${y1}v${h}`).join('');
+   o+=`<path d="${vl([2,4])}" stroke="#AEB8BF" stroke-width=".8" stroke-dasharray="3 3" opacity=".6"/><path d="${vl([1,5])}" stroke="#F2A04A" stroke-width="1" opacity=".6"/>`;
+   o+=`<line x1="${cx.toFixed(1)}" y1="${y1}" x2="${cx.toFixed(1)}" y2="${y1+h}" stroke="#5A6670" stroke-width="1.4"/>`}}
+  o+=`<rect x="${x0.toFixed(1)}" y="${y1}" width="${w.toFixed(1)}" height="${h}" fill="none" stroke="#1F2A33" stroke-width="3" shape-rendering="crispEdges"/>`;
+  const al=I.L!=='v',c2=LET[a]+(r+1);
+  const cyy=CN()?y1+3:yy+1;if(al){const bw=c2.length*8.6+8;o+=`<rect x="${(CN()?x0+3:x0).toFixed(1)}" y="${cyy}" width="${bw.toFixed(1)}" height="18" rx="3" fill="#fff" stroke="${TXC[I.L]}" stroke-width="1.5"/>`+t((CN()?x0+3:x0)+bw/2,cyy+13.5,c2,'middle',`font-size="14" class="m" font-weight="700" fill="${TXC[I.L]}"`)}
+  else o+=t(CN()?x0+6:x0+2,CN()?y1+17:yy+15,c2,'start','font-size="13" class="m" fill="#5A6670"');
+  if(CN()){const NL=nmWrap(PAR(id(pg,a,r)).n,w-4);NL.slice(0,2).forEach((s,k)=>{const fz=Math.min(NFS,(w-4)/(s.length*NCW));o+=t(cx,(NL.length>1?yy+17:yy+27)+k*19,s,'middle',`font-size="${fz.toFixed(1)}" ${al?`font-weight="700" fill="${TXC[I.L]}"`:'fill="#18232C"'}`)})}
+  if(I.t){const halo='paint-order="stroke" stroke="#fff" stroke-width="5" stroke-linejoin="round"',side=CIRC&&!CS(),d3=2*R3side(h),tw=side?(w-d3-16):(w-8),tcx=side?x0+d3+8+(w-d3-8)/2:cx,fit=(s,fz)=>Math.min(fz,tw/(s.length*0.6)).toFixed(1),tY=CS()?y1+70:y1+h/2+2,vY=tY+19;
+   o+=t(tcx,tY,I.t,'middle',`font-size="${fit(I.t,FT)}" class="m" font-weight="700" fill="#18232C" ${halo}`)+t(tcx,vY,I.val,'middle',`font-size="${fit(I.val,FV)}" class="m" fill="#18232C" ${halo}`)}}
+ LASTDIM=[CWd-12,CHt-TOPB-6];
+ return {svg:o,H:GY+NA*CHt+10}}
+function evText(e){const q=PAR(e.i),c2=`${LET[q.a]}${q.r+1} ${q.n}`;
+ if(e.code===1)return `T+${e.t} h · ${PAGES[e.p].name} · arresto e sicurezza · ${c2} oltre B2 · coerenza ${e.c} su ${e.of}`;
+ if(e.code===2)return `T+${e.t} h · ${PAGES[e.p].name} · verifica del sensore ${c2} · coerenza ${e.c} su ${e.of}`;
+ const C=CHECK[e.i];return `T+${e.t} h · ${PAGES[e.p].name} · ${c2}: ${C.alt} ${fmt(C.altV,q.d)} ${C.altU} · ${EVN[e.code]}`}
+function draw(){const f=GF(cur);D=frameD(f);drawCombos(f);lossMsg(f);if(page<0){const ev=eventsC(f);if(ev.length)ackT=Math.max(ackT,ev[ev.length-1].t)}
+ const R=figSVG(f,page,ackT,queue);$('fig').setAttribute('viewBox',`0 0 1000 ${R.H}`);$('fig').innerHTML=R.svg;side(f);drawTable(f);drawBars(f);if(page>=0)drawMeas(R.H)}
+function pageCombo(p,X){let b=null;for(const c of COMBOS){if(PAR(c.main[0]).p!==p)continue;const s=comboState(c,X);if(s.st!=='vero'&&s.st!=='non confermato')continue;if(!b||c.cls>b.c.cls||(c.cls===b.c.cls&&s.st==='vero'))b={c,s}}return b}
+const STN={vero:'non ritorno vero',['non confermato']:'non confermato, probabile sensore',dubbio:'dubbio sul sensore',avvicinamento:'in avvicinamento',lontano:'lontano'};
+function reqText(c){const ar=d=>d>0?'↑':(d<0?'↓':'↕');return `${cs(c.main[0])} ${ar(c.main[1])} oltre B2`+c.need.map(o=>' + '+o.map(([j,d])=>`${cs(j)} ${ar(d)}`).join(' o ')+' oltre B1').join('')}
+function drawCombos(f){const X=frameD(f),lost=LOSS!==null&&cur>LOSS;
+ let h='<tr><th>Sistema</th><th>Combinazione</th><th>Parametri richiesti</th><th>Conseguenza</th><th>Stato</th><th>Nello stato richiesto</th><th>Tempo</th></tr>';
+ for(const c of COMBOS){const s=comboState(c,X),p=PAR(c.main[0]).p,bg={vero:'#F8E4E7',['non confermato']:'#ECEFF1',dubbio:'#ECEFF1',avvicinamento:'#FFF1DE',lontano:'#fff'}[s.st];
+  const tm=s.st==='vero'?'raggiunto':(s.st==='avvicinamento'&&s.h!=null?`≈ ${s.h<10?fmt(s.h,1):fmt(s.h,0)} h al principale oltre B2${lost?`, verso T+${fmt(f+s.h,0)} h`:''}`:'—');
+  h+=`<tr style="background:${bg}"><td>${PAGES[p].name}</td><td>${c.name}</td><td class="n" style="text-align:left">${reqText(c)}</td><td>${c.cls} · ${CONSEQ[c.cls]}</td><td class="${s.st==='vero'?'lv-r':(s.st==='avvicinamento'?'lv-a':(s.st==='lontano'?'':'lv-g'))}">${STN[s.st]}</td><td class="n">${s.n} su ${s.m}</td><td>${tm}</td></tr>`}
+ $('ctab').innerHTML=h;$('ctitle').textContent=`Combinazioni di non ritorno · ${lost?'ultimo fotogramma ricevuto, ':''}T+${f} h`}
+// registro di ricezione della base: evento di terra, distinto dagli eventi registrati a bordo
+const recvLine=()=>LOSS!==null&&cur>LOSS?`Registro della base (evento di terra): ultimo fotogramma ricevuto T+${LOSS} h; interruzione constatata a T+${LOSS+1} h, primo fotogramma mancato; senza segnale da ${cur-LOSS} h.`:'';
+function lossMsg(f){const el=$('loss');if(LOSS===null||cur<=LOSS){el.style.display='none';return}const X=frameD(f);
+ const v=COMBOS.filter(c=>comboState(c,X).st==='vero').map(c=>c.name),a=COMBOS.map(c=>[c,comboState(c,X)]).filter(([c,s])=>s.st==='avvicinamento');
+ el.style.cssText='display:block;background:#18232C;color:#fff;padding:8px 12px;border-radius:8px;font-size:15px;font-weight:600;margin:0 0 10px';
+ el.innerHTML=`<span style="display:block;border-bottom:1px solid #5D6B75;padding-bottom:4px;margin-bottom:4px">${esc(recvLine())}</span>`+esc(`Segnale perso a T+${LOSS} h, senza ripristino: da ${cur-LOSS} h la base vede solo l'ultimo fotogramma ricevuto. A bordo il modulo e i robot continuano da soli e registrano il file di log. All'ultimo fotogramma: ${v.length?'non ritorno vero per '+v.join(', '):'nessuna combinazione completa'}${a.length?'; in avvicinamento: '+a.map(([c,s])=>`${c.name}${s.h!=null?` (verso T+${fmt(f+s.h,0)} h)`:''}`).join(', '):''}.`)}
+function stateText(f){const X=frameD(f);let nA=0,nR=0,nG=0;for(let i=0;i<NT;i++){if(X.P[i].L==='a')nA++;if(X.P[i].L==='r')nR++;if(X.P[i].L==='g')nG++}
+ return `T+${f} h · `+(nA+nR?`${nA} parametri oltre B1${nR?`, ${nR} oltre B2`:''}`:'Nessun parametro oltre B1')+(nG?`, ${nG} in dubbio`:'')+'.'}
+function side(f){const ab=$('ack');ab.disabled=lock===null;ab.textContent=lock===null?'Presa visione':`Presa visione${queue.length?` · ${queue.length} in coda`:''}`;
+ const rk=p=>{const x=prio(p,f);if(!x)return '';const pc=pageCombo(p,frameD(f));return ` (rischio: ${CONSEQ[x.imp]}${pc?`; ${pc.s.st==='vero'?'non ritorno vero':'non ritorno non confermato'}, ${pc.c.name} ${pc.s.n} su ${pc.s.m}`:''})`};
+ const qd=$('queue');const cp=lock!==null?lock:page;qd.textContent=lock===null&&!queue.length?'':(`${cp>=0?`Emergenza aperta: ${PAGES[cp].name}${rk(cp)}. La pagina resta ferma finché non si preme «Presa visione».`:''}${queue.length?` In coda, in ordine di priorità: ${queue.map(p=>PAGES[p].name+rk(p)).join(', ')}.`:''}`).trim();
+ qd.style.cssText=(lock===null&&!queue.length?'display:none':(queue.length?'display:block;background:#A0102A;color:#fff':'display:block;background:#FFF1DE;color:#18232C'))+';padding:8px 12px;border-radius:8px;font-size:15px;font-weight:600;margin:0 0 10px';
+ ab.style.cssText=lock===null?'':(queue.length?'background:#A0102A;color:#fff;border-color:#A0102A;font-weight:600':'background:#18232C;color:#fff;border-color:#18232C');
+ $('readout').textContent=`Fotogramma ${f+1} di ${NF} · T+${f} h (sol ${Math.floor(f/24.66)+1})`;
+ $('state').textContent=stateText(f);
+ $('dec').innerHTML=D.EV.length?'<b>Decisioni autonome:</b><br>'+D.EV.map(e=>`${esc(evText(e))} <button type="button" data-go="${e.t}" data-pg="${e.p}" style="font-size:13px;padding:2px 8px;min-height:0">Vedi il fotogramma</button>`).join('<br>'):'Nessuna decisione autonoma finora.';
+ const by=encode(f);const nal=Object.keys(D.T).length;
+ $('pkt').innerHTML=[['Intestazione (ora, numero di pagine)','3 byte'],[`Stato dei ${NT} parametri, 9 bit ciascuno`,`${NT*9/8} byte`],['Robot in sicurezza','1 byte'],[`Tempo al non ritorno dei ${nal} parametri oltre B1`,`${1+3*nal} byte`],[`Decisioni autonome con ora e coerenza (${D.EV.length})`,`${1+6*D.EV.length} byte`],['<b>Totale</b>',`<b>${by.length} byte</b>`]].map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td></tr>`).join('');
+ $('hex').textContent=`Fotogramma completo, ${by.length} byte, in esadecimale: `+[...by].map(b=>b.toString(16).padStart(2,'0')).join(' ');
+ let ok=0;for(let i=0;i<NT;i++){const s=stU(i,f);if(D.P[i].L===levAt(i,f)&&D.P[i].sg===(s.sg<0?-1:1))ok++}
+ $('chk').textContent=`Verifica a terra di questo fotogramma: livello e verso decodificati coincidono con quelli di bordo per ${ok} parametri su ${NT}.`}
+function nrStr(i,f){const L=levAt(i,f),q=PAR(i),s=stU(i,f);if(L==='v'||L==='g')return '—';return fmt(q.ref+s.sg*q.b2,q.d)+' '+q.u}
+function gState(i,f){const C=CHECK[i];if(C&&f>=C.t1)return 'strumento non valido';if(C&&f>=C.t0)return 'dubbio, in verifica';return 'dubbio'}
+function tStr(i,f){const L=levAt(i,f);if(L==='g'){const C=CHECK[i],c=coherence(i,j=>stU(j,C&&f>=C.t0?C.t0:f));return `${gState(i,f)}, coerenza ${c?c.n:1} su ${c?c.of:1}`}if(L==='v')return '—';
+ const p=Math.floor(i/(NA*NR));if(SAFE[p]&&f>=SAFE[p].t&&L!=='r')return 'fermo';const T=tanr(i,f);return tlab(T&&T.kind==='t'?{kind:'t',h:Math.min(0xFFFC,Math.round(T.h*60))/60}:T)}
+function tableHTML(f,pg){const pages=pg<0?[...Array(NP).keys()]:[pg];
+ let h='<tr><th></th><th>Parametro</th><th>Valore</th><th>Rif.</th><th>B1</th><th>B2</th><th>Stato</th><th>Tempo al non ritorno</th><th>Valore al non ritorno</th></tr>';
+ for(const p of pages){if(pages.length>1)h+=`<tr class="area"><td colspan="9" style="background:#E8ECEE">${PAGES[p].name}${SAFE[p]&&f>=SAFE[p].t?' · in sicurezza':''}</td></tr>`;
+  PAGES[p].areas.forEach((A,a)=>{h+=`<tr class="area"><td colspan="9">${LET[a]} · ${A[0]}</td></tr>`;
+   for(let r=0;r<NR;r++){const i=id(p,a,r),q=PAR(i),L=levAt(i,f);
+    h+=`<tr><td class="n lv-${L}">${LET[a]}${r+1}</td><td class="lv-${L}">${q.n}</td><td class="n lv-${L}">${fmt(valAt(i,f),q.d)} ${q.u}</td><td class="n">${fmt(q.ref,q.d)}</td><td class="n">±${fmt(q.b1,q.d)}</td><td class="n">±${fmt(q.b2,q.d)}</td><td class="lv-${L}">${L==='g'?gState(i,f):LN[L]}</td><td class="n">${tStr(i,f)}</td><td class="n">${nrStr(i,f)}</td></tr>`}})}
+ return h}
+function drawTable(f){const pg=page<0?-1:page;$('ttitle').textContent=`Tabella dei valori · ${pg<0?'tutte le pagine':PAGES[pg].name} · T+${f} h`;$('tab').innerHTML=tableHTML(f,pg)}
+function drawBars(f){const pg=page<0?null:page;if(pg===null){$('bars').innerHTML='<p class="sub">Apri una pagina dalla fascia di sintesi per vedere le sue barre.</p>';return}
+ const COL={v:'var(--ok)',a:'var(--warn)',r:'var(--bad)',g:'#8A949B'};
+ $('bars').innerHTML=PAGES[pg].areas.map((A,a)=>`<div class="bgrp"><h3>${LET[a]} · ${A[0]}</h3><div class="brow hd"><span></span><span>Parametro</span><span></span><span class="bval">Valore</span><span class="bval c5">Non ritorno</span><span class="bval c6">Valore al NR</span></div>`+
+  [...Array(NR).keys()].map(r=>{const i=id(pg,a,r),q=PAR(i),v=valAt(i,f),L=levAt(i,f),lo=q.ref-1.3*q.b2,hi=q.ref+1.3*q.b2,pc=x=>Math.max(0,Math.min(100,(x-lo)/(hi-lo)*100)).toFixed(1);
+   const tk=[[q.ref-q.b1,'warn'],[q.ref+q.b1,'warn'],[q.ref-q.b2,'bad'],[q.ref+q.b2,'bad']].map(([x,c])=>`<span class="btick" style="left:${pc(x)}%;background:var(--${c})"></span>`).join('')+`<span class="btick" style="left:${pc(q.ref)}%;background:var(--ok);width:3px"></span>`;
+   return `<div class="brow"><span class="bn">${LET[a]}${r+1}</span><span>${q.n}</span><span class="btrack"><span class="bfill" style="width:${pc(v)}%;background:${COL[L]};opacity:.85"></span>${tk}</span><span class="bval" style="color:${L==='v'?'var(--ink)':COL[L]}">${fmt(v,q.d)} ${q.u}</span><span class="bval c5">${L==='v'?'':tStr(i,f).replace(/^dubbio, /,'')}</span><span class="bval c6">${nrStr(i,f)==='—'?'':nrStr(i,f)}</span></div>`}).join('')+'</div>').join('')}
+const TWM=(cw,ch)=>CIRC&&!CS()?cw-2*R3side(ch)-16:cw-8;
+function drawMeas(H){const [cw,ch]=LASTDIM,mm=x=>fmt(x/SCM*10,1)+' mm',A=f=>fmt(am(capmm(f)),0)+'′';
+ const rows=[['Altezza della pagina (fascia, nomi e griglia)',fmt(H/SCM,1)+' cm su 28,6 cm'],['Casella (larghezza × altezza)',mm(cw)+' × '+mm(ch)],[CIRC?'Cerchio (diametro)':'Striscia',CIRC?mm(CS()?48:2*R3side(ch)):mm(cw/6)],['Fascia di sintesi, scritte',A(17)],['Nomi dei parametri',A(FN)],['Tempo al non ritorno nella casella',A(Math.min(FT,TWM(cw,ch)/(7*0.6)))+' (≈ 9,9 h)'],['Valore al non ritorno nella casella',A(Math.min(FV,TWM(cw,ch)/(8*0.6)))+' (8 caratteri)']];
+ $('meas').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td></tr>`).join('')}
+// SALVATAGGI
+const hex=by=>[...by].map(b=>b.toString(16).padStart(2,'0')).join(' ');
+async function sha(txt){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return ''}}
+async function dlFile(fn,data,type){let dl=null;try{if(window.claude&&typeof claude.use==='function')dl=await claude.use('downloads')}catch(e){dl=null}
+ if(dl){await dl.save({filename:fn,data});return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+function frameData(f){const by=encode(f),X=frameD(f);
+ return {frame:f+1,time:`T+${f} h`,hours:f,state:stateText(f),code_bytes:by.length,code:hex(by),
+  decisions:X.EV.map(e=>({unit:PAGES[e.p].name,decision:EVN[e.code],time:`T+${e.t} h`,parameter:coord(e.i),coherence:`${e.c} su ${e.of}`,...(e.code>=3?{check:`${CHECK[e.i].alt} ${CHECK[e.i].altV} ${CHECK[e.i].altU}`}:{})})),
+  parameters:[...Array(NT).keys()].map(i=>{const q=PAR(i);return {unit:PAGES[q.p].name,coordinate:cs(i),name:q.n,measure:q.u,value:+valAt(i,f).toFixed(6),status:levAt(i,f)==='g'?gState(i,f):LN[levAt(i,f)]}})}}
+const svgWrap=(R,full)=>`<svg viewBox="0 0 1000 ${R.H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:${full?'100%':'760px'};height:auto;display:block;margin:6px auto">${R.svg.replace(/<animate[^>]*\/>/g,'')}</svg>`;
+const LOGCSS=`body{font-family:"IBM Plex Sans",system-ui,sans-serif;color:#18232C;max-width:1100px;margin:0 auto;padding:16px;font-size:14px}h1{font-size:20px}h2{font-size:17px}.fh{font-size:13px;color:#5D6B75;margin:4px 0 8px;word-break:break-all}
+table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid #C9D1D6;padding:2px 6px;text-align:left}td.n{text-align:right;white-space:nowrap;font-family:"IBM Plex Mono",ui-monospace,monospace}tr.area td{font-weight:600;background:#F6F8F9}
+.lv-a{color:#B35F00;font-weight:600}.lv-r{color:#A0102A;font-weight:600}.lv-g{color:#4A555E;font-weight:600;font-style:italic}section.fr{border-top:2px solid #C9D1D6;margin-top:18px;padding-top:8px}.pg{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media (max-width:900px){.pg{grid-template-columns:1fr}}`;
+async function saveFrame(){const f=GF(cur),rl=recvLine(),d=frameData(f);if(rl)d.registro_base=rl;const json=JSON.stringify(d);d.sha256=await sha(json);
+ const doc=`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spedizione su Marte · fotogramma T+${f} h</title><style>${LOGCSS}</style></head><body>
+<h1>Spedizione su Marte · ${rl?'ultimo fotogramma ricevuto · ':''}fotogramma ${f+1} di ${NF} · T+${f} h</h1><p class="fh">${esc(d.state)} · Nomi, valori e scenario inventati e dichiarati.</p>${rl?`<p class="fh" style="font-weight:600;color:#18232C">${esc(rl)}</p>`:''}${svgWrap(figSVG(f,page,Infinity),page>=0)}
+<h2>${esc($('ttitle').textContent)}</h2><table>${$('tab').innerHTML}</table><p class="fh">Fotogramma codificato, ${d.code_bytes} byte: <code>${d.code}</code></p><p class="fh">Impronta SHA-256 dei dati del fotogramma: <code>${d.sha256}</code></p>
+<script type="application/json" id="frame-data">${JSON.stringify(d).replace(/</g,'\\u003c')}<\/script></body></html>`;
+ try{await dlFile(`marte-fotogramma-T${f}h.html`,doc,'text/html');$('logmsg').textContent=`Fotogramma T+${f} h salvato.`}catch(e){$('logmsg').textContent='Salvataggio non riuscito o annullato.'}}
+// MEMORIZZA IL FILE DI LOG: per ogni fotogramma fascia con variazioni e le 4 griglie (SVG), tabella dei valori di bordo, orario, fotogramma codificato, impronta SHA-256
+async function buildLog(){const recs=[],secs=[];
+ for(let f=0;f<NF;f++){const d=frameData(f);d.sha256=await sha(JSON.stringify(d));recs.push(d);
+  const figs=[-1,0,1,2,3].map(p=>svgWrap(figSVG(f,p,Infinity)));
+  const XX=frameD(f);let hp=-1,hw=null;for(let p=0;p<NP;p++){const w=pageSum(XX,p);if(w&&(!hw||RANK[w.L]>RANK[hw.L]||(RANK[w.L]===RANK[hw.L]&&w.hrs<hw.hrs))){hw=w;hp=p}}
+  const hot=hp>=0&&RANK[hw.L]>=RANK.a?`<h3 style="font-size:15px;margin:10px 0 0">Pagina in evidenza, a grandezza piena: ${esc(PAGES[hp].name)} (${LN[hw.L]})</h3>${svgWrap(figSVG(f,hp,Infinity),true)}`:'';
+  secs.push(`<section class="fr" id="f${f+1}"><h2>Fotogramma ${f+1} di ${NF} · T+${f} h</h2><p class="fh">${esc(d.state)}${d.decisions.length?' · Decisioni: '+d.decisions.map(x=>esc(`${x.time} ${x.unit}, ${x.decision}, ${x.parameter}, coerenza ${x.coherence}${x.check?', '+x.check:''}`)).join('; '):''}</p>${figs[0]}${hot}<h3 style="font-size:15px;margin:10px 0 0">Riepilogo delle quattro pagine</h3><div class="pg">${figs.slice(1).join('')}</div>
+<details><summary>Tabella dei valori di bordo, 144 parametri</summary><table>${tableHTML(f,-1)}</table></details><p class="fh">Fotogramma codificato, ${d.code_bytes} byte: <code>${d.code}</code></p><p class="fh">Impronta SHA-256 dei dati del fotogramma: <code>${d.sha256}</code></p></section>`)}
+ const head={scheme:'Spedizione su Marte: modulo di discesa e tre robot, 144 parametri (scenario inventato e dichiarato)',author:'Rodolfo Berretti, ORCID 0009-0008-3313-1951',
+  rule:'sha256 = SHA-256 della stringa JSON del fotogramma, senza il campo sha256, nell\'ordine dei campi qui registrato',frames:recs};
+ const all=JSON.stringify(head,null,1),hall=await sha(all);
+ const idx=recs.map(d=>`<tr><td><a href="#f${d.frame}">${d.frame}</a></td><td>${d.time}</td><td>${esc(d.state)}</td><td class="n">${d.code_bytes}</td><td><code>${d.sha256.slice(0,16)}…</code></td></tr>`).join('');
+ const doc=`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>File di log · spedizione su Marte</title><style>${LOGCSS}</style></head><body>
+<h1>File di log grafico · ${esc(head.scheme)}</h1><p class="fh">${esc(head.author)} · Ogni fotogramma riunisce la fascia di sintesi con le variazioni, le quattro griglie, la tabella dei valori di bordo, l'orario, il fotogramma codificato (9 bit per parametro) e l'impronta SHA-256 dei suoi dati. I dati completi sono in fondo al file, in JSON, e nel file .json salvato insieme.</p>
+<p class="fh">Impronta SHA-256 dei dati JSON completi: <code>${hall}</code></p><table><tr><th>N.</th><th>Orario</th><th>Stato</th><th>Byte</th><th>Impronta</th></tr>${idx}</table>
+${secs.join('\n')}
+<script type="application/json" id="log-data">${all.replace(/</g,'\\u003c')}<\/script></body></html>`;
+ return {doc,all,recs,hall}}
+async function saveLog(){const b=$('savearch');b.disabled=true;$('logmsg').textContent='Preparazione del file di log…';
+ try{const {doc,all,recs}=await buildLog();await dlFile('marte-archivio-di-bordo.html',doc,'text/html');await dlFile('marte-archivio-di-bordo.json',all,'application/json');
+  $('logmsg').textContent=`Archivio completo di bordo: ${recs.length} fotogrammi (marte-archivio-di-bordo.html e .json), da tenere a bordo, non da trasmettere.`}
+ catch(e){$('logmsg').textContent='Salvataggio non riuscito o annullato.'}b.disabled=false}
+// FILE DI LOG DA TRASMETTERE: viaggiano solo i fotogrammi codificati (9 bit per parametro) con le impronte; i disegni si rifanno alla base
+// formato: "RCAPLOG1" | n. fotogrammi (2 byte) | per fotogramma: lunghezza (2 byte), codice, SHA-256 del codice (32 byte) | SHA-256 di tutto il precedente (32 byte); il tutto compresso gzip
+const MAGIC='RCAPLOG2';
+// valori esatti: 64 bit per parametro (virgola mobile IEEE 754), identici bit per bit a quelli di bordo
+function encVals(f){const v=new Uint8Array(NT*8),dv=new DataView(v.buffer);for(let i=0;i<NT;i++)dv.setFloat64(8*i,valAt(i,f));return v}
+const decVal=(vb,i)=>new DataView(vb.buffer,vb.byteOffset,vb.byteLength).getFloat64(8*i);
+async function shaB(by){const b=await crypto.subtle.digest('SHA-256',by);return new Uint8Array(b)}
+const u16=(v)=>[v>>8&255,v&255],eqB=(a,b)=>a.length===b.length&&a.every((x,k)=>x===b[k]);
+async function gz(by,dir){if(typeof CompressionStream!=='function')return null;const cs=dir==='c'?new CompressionStream('gzip'):new DecompressionStream('gzip');return new Uint8Array(await new Response(new Blob([by]).stream().pipeThrough(cs)).arrayBuffer())}
+async function buildTx(){const parts=[...new TextEncoder().encode(MAGIC),...u16(NF)];let raw=0;
+ for(let f=0;f<NF;f++){const by=encode(f),vb=encVals(f),cv=new Uint8Array([...by,...vb]);raw+=cv.length;parts.push(...u16(by.length),...by,...u16(NT*8),...vb,...await shaB(cv))}
+ const body=new Uint8Array(parts),all=new Uint8Array([...body,...await shaB(body)]),z=await gz(all,'c');
+ return {plain:all,file:z||all,gz:!!z,codes:raw}}
+// lettura rigorosa: un file malformato si rifiuta, non si interpreta
+// limiti per i file ricevuti: un file fatto apposta non deve poter occupare tutta la memoria
+const MAXZ=16*1048576,MAXD=64*1048576,MAXF=20000;
+async function gunzipMax(by,max,tooBig){const rd=new Blob([by]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();const parts=[];let tot=0;
+ for(;;){const {done,value}=await rd.read();if(done)break;tot+=value.length;if(tot>max){try{await rd.cancel()}catch(e){}throw tooBig}parts.push(value)}
+ const out=new Uint8Array(tot);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out}
+async function readTx(buf){let by=new Uint8Array(buf);const bad=m=>{throw new Error('file malformato: '+m)};
+ if(by.length>=2&&by[0]===0x1f&&by[1]===0x8b){if(by.length>MAXZ)bad(`file di ${fmt(by.length/1048576,1)} MB, oltre il limite di 16 MB per un file compresso`);if(typeof DecompressionStream!=='function')throw new Error('Questo browser non sa decomprimere il file');const TB=new Error('x');let d;try{d=await gunzipMax(by,MAXD,TB)}catch(e){if(e===TB)bad('una volta decompresso supera 64 MB: non è un log di questa missione');bad('compressione gzip danneggiata')}by=d}else if(by.length>MAXD)bad(`file di ${fmt(by.length/1048576,1)} MB, oltre il limite di 64 MB`);
+ if(by.length<8+2+32)bad('troppo corto');
+ const mg=new TextDecoder().decode(by.slice(0,8));if(mg!==MAGIC&&mg!=='RCAPLOG1')throw new Error('Non è un file di log R.C.A.P.');const v2=mg===MAGIC;
+ const end=by.length-32,body=by.slice(0,end),okAll=eqB(await shaB(body),by.slice(end));
+ let pos=8;const n=by[pos]<<8|by[pos+1];pos+=2;if(n>MAXF)bad(`${n} fotogrammi dichiarati, oltre il limite di ${MAXF}`);if(n<1)bad('nessun fotogramma');const fr=[];
+ const MINL=Math.ceil((16+8+NT*9+8+8+8)/8);
+ for(let k=0;k<n;k++){const w=`fotogramma ${k+1} di ${n}`;
+  if(pos+2>end)bad(`${w}: il file finisce prima del previsto`);const L=by[pos]<<8|by[pos+1];pos+=2;
+  if(L<MINL||L>4096)bad(`${w}: lunghezza del codice ${L} byte, fuori dai limiti (${MINL}–4096)`);if(pos+L>end)bad(`${w}: codice troncato`);
+  const code=by.slice(pos,pos+L);pos+=L;let vals=null;
+  if(v2){if(pos+2>end)bad(`${w}: il file finisce prima dei valori`);const nv=by[pos]<<8|by[pos+1];pos+=2;if(nv!==NT*8)bad(`${w}: ${nv} byte di valori invece di ${NT*8} (${NT} valori a 64 bit)`);if(pos+nv>end)bad(`${w}: valori troncati`);vals=by.slice(pos,pos+nv);pos+=nv}
+  if(pos+32>end)bad(`${w}: impronta mancante`);const h=by.slice(pos,pos+32);pos+=32;
+  fr.push({code,vals,ok:eqB(await shaB(vals?new Uint8Array([...code,...vals]):code),h),hash:hex(h).replace(/ /g,'')})}
+ if(pos!==end)bad(`${end-pos} byte in più dopo l'ultimo fotogramma`);
+ return {fr,okAll}}
+// decodifica controllata: la struttura del codice deve tornare esatta
+function decodeChk(by,w){const X=decode(by),bits=16+8+X.P.length*9+8+8+Object.keys(X.T).length*24+8+X.EV.length*48,bad=m=>{throw new Error(`file malformato: ${w}: ${m}`)};
+ if(X.P.length!==NT)bad(`${X.P.length} parametri invece di ${NT}`);if(Math.ceil(bits/8)!==by.length)bad(`il codice ha ${by.length} byte, la sua struttura ne richiede ${Math.ceil(bits/8)}`);
+ for(const i in X.T)if(+i>=NT)bad(`allarme su un parametro inesistente (${i})`);
+ for(const e of X.EV){if(e.p>=NP||e.i>=NT||!EVN[e.code]||e.c>e.of)bad('decisione autonoma non valida')}
+ if(X.P.some(p=>!p.L))bad('livello non valido');return X}
+let RX=null;
+function rxLoad(R){const n=R.fr.length,X0=R.fr.map((x,k)=>x.ok?decodeChk(x.code,`fotogramma ${k+1} di ${n}`):null),T=[],G=[],byT={};let lastT=-1,lastG=null;
+ X0.forEach((X,k)=>{if(X){if(X.t<=lastT)throw new Error(`file malformato: fotogramma ${k+1}: ora T+${X.t} h non successiva alla precedente`);lastT=X.t;lastG=X;byT[X.t]=k}T[k]=X?X.t:(k?T[k-1]+1:0);G[k]=lastG});
+ if(!X0.some(X=>X))throw new Error('nessun fotogramma verificato: il log non si può usare');
+ return {R,X0,T,G,byT,maxT:Math.max(...T)}}
+function withRx(L,fn){const keep={...FC};const clr=()=>{for(const k in FC)delete FC[k];for(const k in EVC)delete EVC[k]};clr();
+ try{let last=null;for(let t=0;t<=L.maxT;t++){if(L.byT[t]!==undefined)last=L.X0[L.byT[t]];FC[t]=last}return fn()}finally{clr();Object.assign(FC,keep)}}
+function rxWorst(X){let hp=-1,hw=null;for(let p=0;p<NP;p++){const w=pageSum(X,p);if(w&&(!hw||RANK[w.L]>RANK[hw.L]||(RANK[w.L]===RANK[hw.L]&&w.hrs<hw.hrs))){hw=w;hp=p}}return {hp,hw}}
+const G_TXT={dubbio:'dubbio','in verifica':'dubbio, in verifica','non valido':'strumento non valido'};
+function rxTable(L,k){const x=L.R.fr[k],X=L.X0[k];let h='<tr><th></th><th>Parametro</th><th>Valore</th><th>Rif.</th><th>B1</th><th>B2</th><th>Stato</th><th>Tempo al non ritorno</th><th>Valore al non ritorno</th></tr>';
+ for(let p=0;p<NP;p++){h+=`<tr class="area"><td colspan="9" style="background:#E8ECEE">${PAGES[p].name}${X.safe[p]?' · in sicurezza':''}</td></tr>`;
+  PAGES[p].areas.forEach((A,a)=>{h+=`<tr class="area"><td colspan="9">${LET[a]} · ${A[0]}</td></tr>`;
+   for(let r=0;r<NR;r++){const i=id(p,a,r),q=PAR(i),I=info(X,i),Lv=I.L;
+    const val=x.vals?`${fmt(decVal(x.vals,i),q.d)} ${q.u}`:'non trasmesso';
+    const st=Lv==='g'?G_TXT[I.t]:LN[Lv],tt=Lv==='v'?'—':(Lv==='g'?`${G_TXT[I.t]}, ${I.val}`:(X.safe[p]&&Lv!=='r'?'fermo':I.t)),nr=Lv==='v'||Lv==='g'?'—':I.val;
+    h+=`<tr><td class="n lv-${Lv}">${LET[a]}${r+1}</td><td class="lv-${Lv}">${q.n}</td><td class="n lv-${Lv}">${val}</td><td class="n">${fmt(q.ref,q.d)}</td><td class="n">±${fmt(q.b1,q.d)}</td><td class="n">±${fmt(q.b2,q.d)}</td><td class="lv-${Lv}">${st}</td><td class="n">${tt}</td><td class="n">${nr}</td></tr>`}})}
+ return h}
+function rxSection(L,k){const x=L.R.fr[k];
+ if(!x.ok){const g=L.G[k],f=L.T[k];return {f,st:'NON VERIFICATO',ok:false,len:x.code.length+(x.vals?x.vals.length:0),worst:'v',html:`<section class="fr" id="f${f+1}"><h2>Fotogramma ${k+1} · ora non verificata</h2><div style="border:3px solid #A0102A;border-radius:8px;padding:14px;margin:8px 0;background:#FBEAEC;color:#A0102A;font-weight:700;font-size:16px">FOTOGRAMMA NON VERIFICATO. L'impronta SHA-256 non corrisponde: il fotogramma è stato alterato o danneggiato. Figura, stati, decisioni e valori non vengono mostrati né usati, perché non sono attendibili.${g?` L'ultimo fotogramma verificato è T+${g.t} h.`:''}</div><p class="fh">Fotogramma ricevuto: codice ${x.code.length} byte${x.vals?` + valori ${x.vals.length} byte`:''} · impronta ricevuta: <code>${x.hash}</code></p></section>`}}
+ const f=L.X0[k].t,X=frameD(f);
+ const figs=[-1,0,1,2,3].map(p=>svgWrap(figSVG(f,p,Infinity)));const {hp,hw}=rxWorst(X);
+ const hot=hp>=0&&RANK[hw.L]>=RANK.a?`<h3 style="font-size:15px;margin:10px 0 0">Pagina in evidenza, a grandezza piena: ${esc(PAGES[hp].name)} (${LN[hw.L]})</h3>${svgWrap(figSVG(f,hp,Infinity),true)}`:'';
+ const dec=X.EV.map(e=>esc(`T+${e.t} h ${PAGES[e.p].name}, ${EVN[e.code]}, ${coord(e.i)}, coerenza ${e.c} su ${e.of}`)).join('; ');
+ const rows=[];for(let i=0;i<NT;i++){if(X.P[i].L==='v')continue;const I=info(X,i);rows.push(`<tr><td>${esc(coord(i))}</td><td>${esc(PAR(i).n)}</td><td class="lv-${I.L}">${LN[I.L]}</td><td>${esc(I.t)}</td><td class="n">${esc(I.val)}</td></tr>`)}
+ const st=stateText(f);
+ return {f,st,ok:x.ok,len:x.code.length+(x.vals?x.vals.length:0),worst:hw?hw.L:'v',html:`<section class="fr" id="f${f+1}"><h2>Fotogramma ${f+1} · T+${f} h</h2><p class="fh">${esc(st)}${dec?' · Decisioni: '+dec:''}</p>${figs[0]}${hot}<h3 style="font-size:15px;margin:10px 0 0">Riepilogo delle quattro pagine</h3><div class="pg">${figs.slice(1).join('')}</div>
+<details><summary>Parametri fuori dalla norma: ${rows.length}</summary><table><tr><th>Casella</th><th>Parametro</th><th>Stato</th><th>Tempo al non ritorno</th><th>Valore al non ritorno</th></tr>${rows.join('')}</table></details><details open><summary>Tabella dei valori, 144 parametri${x.vals?'':' (valori esatti non trasmessi in questo file)'}</summary><table>${rxTable(L,k)}</table></details><p class="fh">Fotogramma ricevuto: codice ${x.code.length} byte${x.vals?` + valori ${x.vals.length} byte`:''} · SHA-256: <code>${x.hash}</code></p></section>`}}
+async function rebuildLog(R){const L=rxLoad(R);return withRx(L,()=>{const secs=[],idx=[];let bad=0;
+  for(let k=0;k<R.fr.length;k++){const S=rxSection(L,k);if(!S.ok)bad++;secs.push(S.html);
+   idx.push(`<tr><td><a href="#f${S.f+1}">${k+1}</a></td><td>${S.ok?`T+${S.f} h`:'non verificata'}</td><td>${esc(S.st)}</td><td class="n">${S.len}</td><td class="${S.ok?'':'lv-r'}">${S.ok?'verificata':'NON corrisponde'}</td></tr>`)}
+  const doc=`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Log ricostruito alla base · spedizione su Marte</title><style>${LOGCSS}</style></head><body>
+<h1>File di log ricostruito alla base</h1><p class="fh">Rodolfo Berretti, ORCID 0009-0008-3313-1951 · Disegni rifatti dai fotogrammi codificati ricevuti (9 bit per parametro), con le stesse regole di bordo. Nomi, valori e scenario inventati e dichiarati.</p>
+<p class="fh">Impronta dell'intero file: <b class="${R.okAll?'':'lv-r'}">${R.okAll?'verificata':'NON corrisponde'}</b> · Fotogrammi: ${R.fr.length}, con impronta non corrispondente: ${bad}</p><table><tr><th>N.</th><th>Orario</th><th>Stato</th><th>Byte</th><th>Impronta</th></tr>${idx.join('')}</table>
+${secs.join('\n')}</body></html>`;
+  return {doc,bad,n:R.fr.length}})}
+// VISUALIZZAZIONE DEL LOG RICEVUTO, NELLA PAGINA
+function rxSnd(k){if(!RX||k<1||!$('snd').checked)return null;const X=RX.X0[k],Y=RX.G[k-1];if(!X||!Y||X.t===Y.t)return null;let b2=0;
+ for(let i=0;i<NT;i++)if(X.P[i].L==='r'&&Y.P[i].L!=='r')b2=1;
+ if(!b2)b2=withRx(RX,()=>COMBOS.some(c=>c.cls===4&&comboState(c,X).st==='vero'&&comboState(c,Y).st!=='vero'))?1:0;
+ if(b2){suona('b2');return 'b2'}return null}
+function rxShow(k,snd){if(!RX)return;k=Math.max(0,Math.min(RX.R.fr.length-1,k));RX.k=k;$('rxsl').value=k;
+ const S=withRx(RX,()=>rxSection(RX,k));if(snd)RX.lastSnd=rxSnd(k);$('rxbody').innerHTML=`<style>#rxbody .fh{font-size:13px;color:var(--muted);margin:4px 0 8px;word-break:break-all}#rxbody table{border-collapse:collapse;width:100%;font-size:13px}#rxbody th,#rxbody td{border-bottom:1px solid var(--line);padding:2px 6px;text-align:left}#rxbody td.n{text-align:right;font-family:var(--m)}#rxbody tr.area td{font-weight:600;background:#F6F8F9}#rxbody summary{font-weight:600;margin:8px 0;cursor:pointer}#rxbody .lv-a{color:#B35F00;font-weight:600}#rxbody .lv-r{color:#A0102A;font-weight:600}#rxbody .lv-g{color:#4A555E;font-weight:600;font-style:italic}#rxbody .pg{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media (max-width:900px){#rxbody .pg{grid-template-columns:1fr}}</style>${S.html.replace(/max-width:760px/g,'max-width:100%').replace(/<text[^>]*>Tocca una riga[^<]*<\/text>/g,'')}`}
+function rxOpen(R){RX=rxLoad(R);RX.bad=R.fr.filter(x=>!x.ok).length;$('rxsl').max=R.fr.length-1;
+ $('rxstat').innerHTML=`${R.fr.length} fotogrammi · impronta del file <b class="${R.okAll?'':'lv-r'}" style="color:${R.okAll?'#3B6D11':'#A0102A'}">${R.okAll?'verificata':'NON corrispondente'}</b>${RX.bad?` · <b style="color:#A0102A">${RX.bad===1?'1 fotogramma NON verificato, bloccato':RX.bad+' fotogrammi NON verificati, bloccati'}</b>`:''}${!R.okAll&&!RX.bad?' · i fotogrammi sono verificati uno per uno, ma il file nel suo insieme no: manca o è alterata la parte finale':''}`;
+ $('rxview').hidden=false;rxShow(0);$('rxview').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})}
+$('rxsl').addEventListener('input',e=>rxShow(+e.target.value));$('rxprev').addEventListener('click',()=>rxShow(RX.k-1));$('rxnext').addEventListener('click',()=>{if(RX&&RX.k<RX.R.fr.length-1)rxShow(RX.k+1,true)});
+$('rxhot').addEventListener('click',()=>{if(!RX)return;const n=RX.R.fr.length;for(let s=1;s<=n;s++){const k=(RX.k+s)%n;if(!RX.X0[k])continue;const P=RX.X0[k].P,Pp=k>0&&RX.G[k-1]?RX.G[k-1].P:null;if(P.some((p,i)=>p.L==='r'&&(!Pp||Pp[i].L!=='r'))){rxShow(k,true);return}}$('logmsg').textContent='Nel log ricevuto non ci sono altri superamenti di B2.'});
+$('rxclose').addEventListener('click',()=>{$('rxview').hidden=true;$('rxbody').innerHTML=''});
+$('rxsave').addEventListener('click',async()=>{if(!RX)return;const b=$('rxsave');b.disabled=true;try{const B=await rebuildLog(RX.R);await dlFile('marte-log-ricostruito.html',B.doc,'text/html');$('logmsg').textContent='Log ricostruito salvato in marte-log-ricostruito.html.'}catch(e){$('logmsg').textContent='Salvataggio non riuscito o annullato.'}b.disabled=false});
+async function saveTx(){const b=$('savelog');b.disabled=true;$('logmsg').textContent='Preparazione del file di log…';
+ try{const T=await buildTx();await dlFile(T.gz?'marte-log.rcap.gz':'marte-log.rcap',T.file,'application/octet-stream');
+  $('logmsg').textContent=`File di log da trasmettere: ${NF} fotogrammi, ${fmt(T.file.length/1024,1)} kB${T.gz?' compressi':''}. Alla base si apre con «Base: apri il log ricevuto», che controlla le impronte e rifà tutti i disegni.`}
+ catch(e){$('logmsg').textContent='Salvataggio non riuscito o annullato.'}b.disabled=false}
+async function openRx(file){if(file.size>MAXZ){$('logmsg').textContent=`Log non leggibile: file malformato: file di ${fmt(file.size/1048576,1)} MB, oltre il limite di 16 MB per un file compresso`;return}$('logmsg').textContent='Lettura del log ricevuto…';
+ try{const R=await readTx(await file.arrayBuffer());rxOpen(R);
+  $('logmsg').textContent=`Log ricevuto aperto: ${file.name}, ${R.fr.length} fotogrammi, impronta del file ${R.okAll?'verificata':'NON corrispondente'}. Si sfoglia qui sotto; «Salva il log ricostruito» lo salva in HTML.`}
+ catch(e){$('logmsg').textContent='Log non leggibile: '+e.message}}
+$('rxlog').addEventListener('click',()=>$('rxfile').click());$('rxfile').addEventListener('change',e=>{const f=e.target.files[0];if(f)openRx(f);e.target.value=''});
+$('cellmode').addEventListener('change',e=>{CMODE=e.target.value;CIRC=CMODE!=='s';draw()});
+$('save').addEventListener('click',saveFrame);$('savelog').addEventListener('click',saveTx);$('savearch').addEventListener('click',saveLog);
+$('fig').addEventListener('click',e=>{const g=e.target.closest('g[data-p]');if(g){const p=+g.dataset.p;if(queue.includes(p)){queue=queue.filter(x=>x!==p);lock=p}else if(lock!==null&&p!==lock)lock=null;page=p;draw()}});
+$('ack').addEventListener('click',presaVisione);
+$('losschk').addEventListener('change',e=>{LOSS=e.target.checked?50:null;prevR=overB2(cur);draw();if(LOSS!==null&&cur>LOSS&&$('snd').checked)suona('loss')});
+$('snd').addEventListener('change',e=>{if(!e.target.checked)zitto()});
+document.querySelectorAll('button[data-scen]').forEach(b=>b.addEventListener('click',()=>{zitto();$('scen').value=b.dataset.scen;$('scen').dispatchEvent(new Event('change'));document.querySelectorAll('button[data-scen]').forEach(x=>{x.classList.toggle('primary',x===b);x.setAttribute('aria-pressed',x===b?'true':'false')})}));
+$('scen').addEventListener('change',e=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='Avvia'}setScen(e.target.value);resetLock();ackT=-1;cur=0;page=0;prevR=new Set();$('frame').value=0;draw()});
+$('dec').addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b){if(timer){clearInterval(timer);timer=null;$('play').textContent='Avvia'}resetLock();cur=+b.dataset.go;page=+b.dataset.pg;prevR=overB2(cur);$('frame').value=cur;draw()}});
+function overB2(f){f=GF(f);const X=frameD(f),s=new Set();for(let i=0;i<NT;i++)if(X.P[i].L==='r')s.add(i);return s}
+// Ordine di priorità fra più emergenze: 1) gravità della conseguenza, decisa in progettazione: la perdita irreversibile del modulo
+// (la navetta, da cui dipende tutta la missione) prima della perdita di un robot; 2) tempo al non ritorno e quanto manca a raggiungerlo:
+// chi è già oltre B2 (tempo zero) prima di chi ci sta arrivando, e fra questi chi ha meno tempo; 3) quanto il parametro peggiore è oltre B2;
+// 4) coerenza (parametri della stessa area oltre B1); 5) velocità di peggioramento rispetto al fotogramma precedente.
+// CLASSI DI GRAVITÀ, decise in progettazione per ogni area, ragionando come chi vuole prima di tutto salvarsi e tornare a casa:
+// 4 perdita della navetta (nessun ritorno a casa), 3 perdita del collegamento con la Terra, 2 perdita di un robot, 1 perdita di dati scientifici.
+const CONSEQ=['','perdita di dati scientifici','perdita di un robot','perdita del collegamento con la Terra','perdita della navetta, nessun ritorno a casa'];
+const CLS_MOD=[4,4,3,4,1,4],CLS_ROB=[2,2,2,2,1,2];// aree: Energia, Termico, Comunicazioni, Assetto/Navigazione, Strumenti/Braccio, Calcolo
+const CLS=i=>{const q=PAR(i);return (q.p===0?CLS_MOD:CLS_ROB)[q.a]};
+function prio(p,f){f=GF(f);const X=frameD(f),Y=frameD(Math.max(0,f-1));let mu=-1,mi=-1,tn=Infinity,imp=0;
+ for(let a=0;a<NA;a++)for(let r=0;r<NR;r++){const i=id(p,a,r),P=X.P[i];if(P.L==='r'){tn=0;imp=Math.max(imp,CLS(i));if(P.u>mu){mu=P.u;mi=i}}else if(P.L==='a'&&X.T[i]&&X.T[i].kind==='t')tn=Math.min(tn,X.T[i].h)}
+ if(mi<0)return null;const q=PAR(mi);let coh=0;for(let r=0;r<NR;r++)if(X.P[id(p,q.a,r)].L==='a'||X.P[id(p,q.a,r)].L==='r')coh++;
+ const ver=COMBOS.some(c=>PAR(c.main[0]).p===p&&comboState(c,X).st==='vero')?1:0;
+ return {p,imp,ver,tn,u:mu,coh,grad:X.P[mi].u-Y.P[mi].u}}
+const byPrio=(A,B)=>(B.imp-A.imp)||(B.ver-A.ver)||(A.tn-B.tn)||(B.u-A.u)||(B.coh-A.coh)||(B.grad-A.grad);
+function rankPages(ps,f){return ps.map(p=>prio(p,f)).filter(Boolean).sort(byPrio)}
+function resetLock(){lock=null;queue=[]}
+// una nuova emergenza apre la sua pagina solo se nessuna pagina è bloccata; altrimenti va in coda
+// Suono al superamento delle soglie, generato dal browser (nessun file audio).
+// Due soli suoni: 3 toni acuti quando un parametro supera B2 (o una combinazione di non ritorno di classe 4 diventa vera);
+// tono lungo grave quando si perde il segnale. Il superamento di B1 non suona.
+let AC=null;function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();if(AC&&!AC.__ok){try{const b=AC.createBuffer(1,1,22050),q=AC.createBufferSource();q.buffer=b;q.connect(AC.destination);q.start(0);AC.__ok=1}catch(e){}}return AC}
+// i suoni non si sovrappongono: ognuno parte quando il precedente è finito; ATT tiene gli oscillatori attivi per poterli spegnere
+let LIB=0,ATT=[],ATTESA=0;
+function tono(f,t0,d,base){const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;const s=base+t0;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.35,s+.02);g.gain.setValueAtTime(.35,s+d-.04);g.gain.linearRampToValueAtTime(0,s+d);o.connect(g);g.connect(a.destination);o.start(s);o.stop(s+d+.02);ATT.push(o);o.onended=()=>{ATT=ATT.filter(x=>x!==o)}}
+function suona(tipo){const a=audio();if(!a)return;const base=Math.max(a.currentTime+.03,LIB),S=SUONI[tipo];S.forEach(x=>tono(x[0],x[1],x[2],base));LIB=base+Math.max(...S.map(x=>x[1]+x[2]))+.25}
+function zitto(){ATT.forEach(o=>{try{o.stop()}catch(e){}});ATT=[];LIB=0}
+const SUONI={b1:[[440,0,.25]],b2:[[880,0,.2],[880,.3,.2],[880,.6,.2]],c4:[[880,0,.2],[880,.3,.2],[880,.6,.2]],loss:[[220,0,5]]};
+// tasti «Ascolta»: premuto fa sentire il segnale; ripremuto mentre suona lo spegne
+document.querySelectorAll('button[data-snd]').forEach(b=>b.addEventListener('click',()=>{if(ATT.length){zitto();return}suona(b.dataset.snd)}));
+let lastSnd=null;
+function suonoSoglie(k){if(k<1)return null;const f0=GF(k-1),f1=GF(k);let tipo=null;
+ if(LOSS!==null&&f1!==k&&f0===k-1)tipo='loss';
+ else if(f1!==f0){const X=frameD(f1),Y=frameD(f0);let b1=0,b2=0,c4=0;
+  for(let i=0;i<NT;i++){const L=X.P[i].L,M=Y.P[i].L;if(L==='r'&&M!=='r'){b2=1;if(CLS(i)===4)c4=1}else if(L==='a'&&M==='v')b1=1}
+  if(COMBOS.some(c=>c.cls===4&&comboState(c,X).st==='vero'&&comboState(c,Y).st!=='vero'))c4=1;
+  tipo=(c4||b2)?'b2':null}
+ if(tipo&&$('snd').checked){suona(tipo);if(tipo==='b2')ATTESA=Math.max(...SUONI.b2.map(x=>x[1]+x[2]))}lastSnd=tipo?{k,tipo}:lastSnd;return tipo}
+function step(k){cur=k;const now=overB2(cur);suonoSoglie(k);
+ if($('auto').checked){const np=[...new Set([...now].filter(i=>!prevR.has(i)).map(i=>PAR(i).p))].filter(p=>p!==lock&&!queue.includes(p));
+  if(np.length){const rk=rankPages(np,cur);
+   // un'emergenza di gravità maggiore prende subito lo schermo; quella aperta torna in coda. Le altre vanno in coda.
+   if(lock!==null&&rk.length&&rk[0].imp>((prio(lock,cur)||{imp:0}).imp)){queue.push(lock);lock=null}
+   if(lock===null){page=rk[0].p;lock=page;rk.slice(1).forEach(x=>queue.push(x.p))}else rk.forEach(x=>queue.push(x.p));
+   queue=rankPages(queue,cur).map(x=>x.p)}}
+ prevR=now;$('frame').value=cur;draw()}
+// «Presa visione»: sblocca e passa alla prossima emergenza in coda
+function presaVisione(){zitto();if(lock===null)return;lock=null;queue=rankPages(queue,cur).map(x=>x.p);if(queue.length){page=queue.shift();lock=page}draw()}
+$('frame').max=NF-1;$('frame').oninput=e=>{const v=+e.target.value;resetLock();prevR=overB2(Math.max(0,v-1));step(v)};
+$('play').onclick=()=>{audio();if(timer){clearInterval(timer);timer=null;$('play').textContent='Avvia';zitto();return}
+ if(cur>=NF-1){cur=0;page=0;prevR=new Set();ackT=-1;resetLock()}$('play').textContent='Pausa';const tick=()=>{if(cur>=NF-1){timer=null;$('play').textContent='Avvia';return}ATTESA=0;step(cur+1);timer=setTimeout(tick,300+Math.round(ATTESA*1000))};timer=setTimeout(tick,300)};
+// per le prove automatiche
+window.__marte={decodeChk,rxSection:(L,k)=>withRx(L,()=>rxSection(L,k)),rxSnd,getRX:()=>RX,recvLine,saveFrame,tableHTML,rxTable,rxLoad,withRx,valAt,rxOpen,rxShow,buildTx,readTx,rebuildLog,figSVG,setScen,CHECK,NF,NT,SAFE,encode,decode,frameD,levAt,stU,buildLog,GROUPS,coherence,PAR,rankPages,step,presaVisione,resetLock,st:()=>({lock,queue:[...queue],page,cur})};
+prevR=overB2(cur);$('frame').value=cur;draw();
+}
+</script></body></html>
